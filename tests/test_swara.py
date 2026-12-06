@@ -189,6 +189,36 @@ class SwaraTest(unittest.TestCase):
         self.assertIn("[Verse 1] lines [1, 2] miss the blueprint target of 6-6", out)
         self.assertIn("target 6-6", self.run_cmd("meter", "songs/test-song").stdout)
 
+    def test_rap_skips_syllable_checks_but_keeps_line_counts(self):
+        self.full_song()
+        song = json.loads((self.song / "song.json").read_text(encoding="utf-8"))
+        song["blueprint"] = {"form": "Pune rap", "structure": [
+            {"section": "Verse", "lines": 3, "syllables": "6"}]}
+        self.write("song.json", song)
+        uneven = DEV.replace("काळजात पाऊस उतरले", "पाऊस")
+        self.write("02_lyrics_devanagari.txt", uneven)
+        self.write("02_lyrics_phonetic.txt", PH.replace("kaaljaat paaus utarle", "paaus"))
+        out = self.run_cmd("check", "songs/test-song").stdout
+        self.assertNotIn("uneven meter", out)
+        self.assertNotIn("miss the blueprint target", out)
+        self.assertIn("[Verse 1] has 2 lines, blueprint asks for 3", out)
+        self.assertIn("free meter", self.run_cmd("meter", "songs/test-song").stdout)
+        song["blueprint"]["form"] = "trap-influenced bhavgeet"  # "trap" is not "rap"
+        self.write("song.json", song)
+        self.assertIn("uneven meter", self.run_cmd("check", "songs/test-song").stdout)
+
+    def test_final_chorus_may_be_longer(self):
+        self.full_song()
+        song = json.loads((self.song / "song.json").read_text(encoding="utf-8"))
+        song["blueprint"] = {"structure": [{"section": "Chorus", "lines": 2}]}
+        self.write("song.json", song)
+        hook = "ज्ञानाचा दिवा क्षणभर जळला\nतुझ्या आठवणीत पाऊस ढळला\n"
+        dev = DEV.replace("[Outro]", "[Final Chorus]\n" + hook + hook + "[Outro]")
+        ph_hook = "dnyaanaachaa divaa kshanbhar jalalaa\ntuzyaa aathvaneet paaus dhalalaa\n"
+        self.write("02_lyrics_devanagari.txt", dev)
+        self.write("02_lyrics_phonetic.txt", PH.replace("[Outro]", "[Final Chorus]\n" + ph_hook + ph_hook + "[Outro]"))
+        self.assertNotIn("blueprint asks for", self.run_cmd("check", "songs/test-song").stdout)
+
     def test_package_heading_depth_capped(self):
         self.full_song()
         self.write("03_arrangement.md", "##### Deep heading\n")

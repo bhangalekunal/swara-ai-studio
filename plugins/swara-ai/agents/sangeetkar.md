@@ -33,7 +33,7 @@ Paths below start at the plugin folder. If `${CLAUDE_PLUGIN_ROOT}` appears unexp
 6. **Working title** ideas (2-3, Marathi + English) to guide the lyricist; Prakashak finalises.
 7. **Write** `01_blueprint.md` (headers: Concept, Sound, Emotional Arc, Melodic Plan, Structure & Meter Targets, Notes for Geetkar, Notes for Vadyavrinda) and fill `song.json.blueprint`:
    `genre, sub_genre, form, raga, western_scale, key, bpm, time_signature, taal, duration_target, vocal_range, voice, emotional_arc[], structure[{section, lines, syllables, rhyme, energy}], chords{}`
-   In `structure`, name each `section` like its lyric tag ("Verse", "Pre-Chorus", "Chorus", "Bridge", "Outro"), give `lines` as a number and `syllables` as a number or a range string like "12-13": `swara.py check` compares Geetkar's lyrics against these targets.
+   In `structure`, name each `section` like its lyric tag ("Verse", "Pre-Chorus", "Chorus", "Bridge", "Outro"), give `lines` as a number and `syllables` as a number or a range string like "12-13": `swara.py check` compares Geetkar's lyrics against these targets. For rap or spoken word give bars per verse in `lines` and leave `syllables` out (flow matters, not equal counts); for any other form where equal lines would hurt the song, set `meter_check: false` and say why.
    Set `status: blueprint` (only if the current status is earlier; never move it backwards).
 
 ## Rules

@@ -154,6 +154,20 @@ def blueprint_targets(song: dict) -> dict[str, dict]:
     return targets
 
 
+FREE_METER_WORDS = ("rap", "hip-hop", "hip hop", "hiphop", "spoken word")
+
+
+def is_free_meter(song: dict) -> bool:
+    """Rap and spoken word ride on flow, not equal syllable counts. True when the blueprint
+    says so (meter_check: false) or the form/genre names one of these styles."""
+    bp = song.get("blueprint") if isinstance(song.get("blueprint"), dict) else {}
+    if bp.get("meter_check") is False:
+        return True
+    concept = song.get("concept") if isinstance(song.get("concept"), dict) else {}
+    text = " ".join(str(x) for x in (bp.get("form"), bp.get("genre"), bp.get("sub_genre"), concept.get("genre"))).lower()
+    return any(re.search(r"\b" + re.escape(w) + r"\b", text) for w in FREE_METER_WORDS)
+
+
 def meter_report(sections: list[dict]) -> list[tuple[str, list[tuple[int, str]]]]:
     return [(s["tag"], [(aksharas(line), line) for line in s["lines"]]) for s in sections if s["type"]]
 
@@ -203,6 +217,7 @@ def check_song(folder: Path) -> tuple[list[str], list[str], list[str], dict]:
     song = load_json(song_path, errors, "song.json") or {}
     concept = song.get("concept") if isinstance(song.get("concept"), dict) else {}
     jingle = bool(concept.get("jingle"))
+    free_meter = is_free_meter(song)
 
     def present(key: str) -> Path | None:
         p = folder / FILES[key]
@@ -234,7 +249,7 @@ def check_song(folder: Path) -> tuple[list[str], list[str], list[str], dict]:
         if len(set(choruses)) > 1:
             warnings.append(f"{FILES['lyrics_dev']}: chorus text differs between repeats (fine only if intended)")
         for s in dev_sections:
-            if s["type"] in METER_SECTIONS and len(s["lines"]) >= 2:
+            if s["type"] in METER_SECTIONS and len(s["lines"]) >= 2 and not free_meter:
                 counts_line = [aksharas(line) for line in s["lines"]]
                 if max(counts_line) - min(counts_line) > METER_SPREAD_LIMIT:
                     warnings.append(f"{FILES['lyrics_dev']}: uneven meter in {s['tag']}: syllables per line {counts_line} (run `swara.py meter`)")
@@ -243,9 +258,10 @@ def check_song(folder: Path) -> tuple[list[str], list[str], list[str], dict]:
             target = targets.get(s["type"]) if s["type"] in METER_SECTIONS else None
             if not target:
                 continue
-            if target["lines"] and len(s["lines"]) != target["lines"]:
+            # a final chorus may repeat the hook, so only an earlier chorus is held to the line count
+            if target["lines"] and len(s["lines"]) != target["lines"] and "final" not in s["tag"].lower():
                 warnings.append(f"{FILES['lyrics_dev']}: {s['tag']} has {len(s['lines'])} lines, blueprint asks for {target['lines']}")
-            if target["syllables"]:
+            if target["syllables"] and not free_meter:
                 lo, hi = target["syllables"]
                 off = [i + 1 for i, line in enumerate(s["lines"]) if not lo - 1 <= aksharas(line) <= hi + 1]
                 if off:
@@ -364,6 +380,8 @@ def cmd_meter(args) -> int:
     if (folder / "song.json").exists():
         song = load_json(folder / "song.json", [], "song.json") or {}
     targets = blueprint_targets(song)
+    if is_free_meter(song):
+        print("(free meter: rap / spoken word - counts are for reference; check flow and rhyme by ear)")
     for tag, rows in meter_report(parse_lyrics(path.read_text(encoding="utf-8"))):
         nums = [n for n, _ in rows]
         spread = f"  (spread {max(nums) - min(nums)})" if nums else ""
