@@ -51,7 +51,7 @@ python plugins/swara-ai/scripts/swara.py meter songs/pahila-paaus     # syllable
 python plugins/swara-ai/scripts/swara.py package songs/pahila-paaus
 python plugins/swara-ai/scripts/swara.py status
 ```
-`check` verifies the minimum song structure (2 verses, 2 choruses, bridge, outro), flags sections whose syllable counts wander, that the Devanagari and phonetic sheets match section by section, that the phonetic sheet has no Devanagari, that every tricky word (ळ, ज्ञ, क्ष, ण, ऋ, anusvara) is in the pronunciation table, that the phonetic sheet avoids spellings that read as English words and is not older than the lyrics, that short prompts are under 200 characters, give a BPM, say "Marathi" and avoid artist references, and that the metadata is valid.
+`check` verifies the minimum song structure (2 verses, 2 choruses, bridge, outro), flags sections whose syllable counts wander or miss Sangeetkar's line and syllable targets, that the Devanagari and phonetic sheets match section by section, that the phonetic sheet has no Devanagari, that every tricky word (ळ, ज्ञ, क्ष, ण, ऋ, anusvara) is in the pronunciation table, that the phonetic sheet avoids spellings that read as English words and is not older than the lyrics, that short prompts are under 200 characters, give a BPM, say "Marathi" and avoid artist references, and that the metadata is valid.
 
 Tests: `python -m unittest discover -s tests`
 

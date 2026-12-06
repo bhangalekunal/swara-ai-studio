@@ -66,7 +66,7 @@ Gentle EQ → glue bus compression (1-2 dB) → saturation (optional) → stereo
   "ai_disclosure": "Lyrics and composition written with AI assistance (SWARA-AI on Claude); audio generated with <engine>; human-curated and edited.",
   "isrc": "assigned by distributor",
   "upc": "assigned by distributor",
-  "copyright_line": "℗ 2026 <owner>",
+  "copyright_line": "℗ <release year> <owner>",
   "release_date": "YYYY-MM-DD",
   "territories": "Worldwide",
   "keywords": []
@@ -79,7 +79,7 @@ Gentle EQ → glue bus compression (1-2 dB) → saturation (optional) → stereo
 ## 4. YouTube copy
 - Title: `<Marathi title> | <English title> | <form/genre> Marathi Song <year>` (≤ 100 chars, the important part in the first 60).
 - Description: 2-line hook, credits, full Devanagari lyrics, then reader-friendly romanized lyrics (plain spellings, not the engine-tuned phonetic sheet), then 3-5 hashtags (#MarathiSong #<Form> #<Theme>), AI disclosure line.
-- Tags: Marathi song, Marathi <form>, <theme> song, new Marathi song 2026, <mood>, <festival if any>.
+- Tags: Marathi song, Marathi <form>, <theme> song, new Marathi song <release year>, <mood>, <festival if any>.
 - YouTube's altered/synthetic content setting: disclose when the voice or visuals are AI-generated and realistic.
 
 ## 5. Rights and honesty checklist

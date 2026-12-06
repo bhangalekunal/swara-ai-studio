@@ -132,6 +132,28 @@ def aksharas(line: str) -> int:
     return count
 
 
+def parse_target(value) -> tuple[int, int] | None:
+    """Blueprint syllable target: 12, "12", "12-13" or "12 to 13" -> (lo, hi)."""
+    nums = [int(n) for n in re.findall(r"\d+", str(value))][:2]
+    if not nums:
+        return None
+    return (min(nums), max(nums))
+
+
+def blueprint_targets(song: dict) -> dict[str, dict]:
+    """Map canonical section type -> {"lines": int|None, "syllables": (lo, hi)|None} from blueprint.structure."""
+    bp = song.get("blueprint") if isinstance(song.get("blueprint"), dict) else {}
+    targets: dict[str, dict] = {}
+    for entry in bp.get("structure") or []:
+        if not isinstance(entry, dict):
+            continue
+        kind = section_type("[" + str(entry.get("section", "")).strip() + "]")
+        if kind and kind not in targets:
+            lines = parse_target(entry.get("lines"))
+            targets[kind] = {"lines": lines[0] if lines else None, "syllables": parse_target(entry.get("syllables"))}
+    return targets
+
+
 def meter_report(sections: list[dict]) -> list[tuple[str, list[tuple[int, str]]]]:
     return [(s["tag"], [(aksharas(line), line) for line in s["lines"]]) for s in sections if s["type"]]
 
@@ -216,6 +238,18 @@ def check_song(folder: Path) -> tuple[list[str], list[str], list[str], dict]:
                 counts_line = [aksharas(line) for line in s["lines"]]
                 if max(counts_line) - min(counts_line) > METER_SPREAD_LIMIT:
                     warnings.append(f"{FILES['lyrics_dev']}: uneven meter in {s['tag']}: syllables per line {counts_line} (run `swara.py meter`)")
+        targets = blueprint_targets(song)
+        for s in dev_sections:
+            target = targets.get(s["type"]) if s["type"] in METER_SECTIONS else None
+            if not target:
+                continue
+            if target["lines"] and len(s["lines"]) != target["lines"]:
+                warnings.append(f"{FILES['lyrics_dev']}: {s['tag']} has {len(s['lines'])} lines, blueprint asks for {target['lines']}")
+            if target["syllables"]:
+                lo, hi = target["syllables"]
+                off = [i + 1 for i, line in enumerate(s["lines"]) if not lo - 1 <= aksharas(line) <= hi + 1]
+                if off:
+                    warnings.append(f"{FILES['lyrics_dev']}: {s['tag']} lines {off} miss the blueprint target of {lo}-{hi} syllables (+/-1)")
         info.append("lyrics: " + ", ".join(f"{k} x{v}" for k, v in counts.items()) + f"; {sum(len(s['lines']) for s in dev_sections)} lines")
 
     if (p := present("lyrics_ph")):
@@ -287,7 +321,7 @@ def check_song(folder: Path) -> tuple[list[str], list[str], list[str], dict]:
                     info.append(f"short[{i}]: {n} chars")
                 if DEVANAGARI.search(s):
                     warnings.append(f"{FILES['prompts']}: short[{i}] contains Devanagari; style fields work best in English")
-                if not re.search(r"\d{2,3}\s*bpm", s, re.I):
+                if not re.search(r"\d{2,3}\s*bpm|bpm\s*:?\s*\d{2,3}", s, re.I):
                     warnings.append(f"{FILES['prompts']}: short[{i}] has no BPM number")
                 if "marathi" not in s.lower():
                     warnings.append(f"{FILES['prompts']}: short[{i}] does not say 'Marathi'; engines may drift to Hindi")
@@ -326,10 +360,16 @@ def cmd_meter(args) -> int:
     if not path.exists():
         print(f"{path} not found")
         return 1
+    song = {}
+    if (folder / "song.json").exists():
+        song = load_json(folder / "song.json", [], "song.json") or {}
+    targets = blueprint_targets(song)
     for tag, rows in meter_report(parse_lyrics(path.read_text(encoding="utf-8"))):
         nums = [n for n, _ in rows]
         spread = f"  (spread {max(nums) - min(nums)})" if nums else ""
-        print(f"{tag}{spread}")
+        target = targets.get(section_type(tag) or "")
+        goal = f"  target {target['syllables'][0]}-{target['syllables'][1]}" if target and target["syllables"] else ""
+        print(f"{tag}{spread}{goal}")
         for n, line in rows:
             print(f"  {n:>3}  {line}")
     return 0
@@ -373,8 +413,9 @@ def demote(md: str, levels: int = 2) -> str:
     for line in md.splitlines():
         if line.lstrip().startswith("```"):
             fence = not fence
-        if not fence and re.match(r"#{1,6}\s", line):
-            line = "#" * levels + line
+        m = re.match(r"(#{1,6})(\s.*)", line)
+        if not fence and m:
+            line = "#" * min(6, len(m.group(1)) + levels) + m.group(2)
         out.append(line)
     return "\n".join(out)
 

@@ -171,6 +171,32 @@ class SwaraTest(unittest.TestCase):
         self.write("02_lyrics_devanagari.txt", "[Chorus]\nसांज झाली (हो हो हो)\n[End]\n")
         self.assertIn("  4  सांज झाली (हो हो हो)", self.run_cmd("meter", "songs/test-song").stdout)
 
+    def test_blueprint_targets(self):
+        self.full_song()
+        song = json.loads((self.song / "song.json").read_text(encoding="utf-8"))
+        song["blueprint"] = {"structure": [
+            {"section": "Verse", "lines": 2, "syllables": "10-11"},
+            {"section": "Chorus", "lines": 4, "syllables": 12},
+        ]}
+        self.write("song.json", song)
+        out = self.run_cmd("check", "songs/test-song").stdout
+        self.assertNotIn("[Verse 1] lines", out)  # 10 and 11 syllables are on target
+        self.assertIn("[Chorus / Mukhda] has 2 lines, blueprint asks for 4", out)
+        self.assertNotIn("[Chorus / Mukhda] lines", out)  # 12 and 13 are within +/-1 of 12
+        song["blueprint"]["structure"][0]["syllables"] = "6"
+        self.write("song.json", song)
+        out = self.run_cmd("check", "songs/test-song").stdout
+        self.assertIn("[Verse 1] lines [1, 2] miss the blueprint target of 6-6", out)
+        self.assertIn("target 6-6", self.run_cmd("meter", "songs/test-song").stdout)
+
+    def test_package_heading_depth_capped(self):
+        self.full_song()
+        self.write("03_arrangement.md", "##### Deep heading\n")
+        self.run_cmd("package", "songs/test-song")
+        md = (self.song / "PACKAGE.md").read_text(encoding="utf-8")
+        self.assertIn("\n###### Deep heading", md)
+        self.assertNotIn("####### Deep", md)
+
     def test_uneven_meter_warns(self):
         self.full_song()
         self.write("02_lyrics_devanagari.txt", DEV.replace("काळजात पाऊस उतरले", "पाऊस"))
@@ -187,6 +213,9 @@ class SwaraTest(unittest.TestCase):
         self.assertIn("never reference real artists", r.stdout)
         self.assertIn("does not say 'Marathi'", r.stdout)
         self.assertIn("short[1] has no BPM number", r.stdout)
+        ok = dict(PROMPTS, short=["Marathi bhavgeet, BPM 76, harmonium"] + PROMPTS["short"][1:])
+        self.write("03_prompts.json", ok)
+        self.assertNotIn("short[0] has no BPM number", self.run_cmd("check", "songs/test-song").stdout)
 
     def test_missing_pronunciation_words_warn(self):
         self.full_song()
