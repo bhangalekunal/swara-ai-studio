@@ -4,7 +4,7 @@ description: How to write Suno and Udio inputs for Marathi songs - style-prompt 
 ---
 # AI audio prompting (Suno / Udio) for Marathi songs
 
-Engines change often. Field limits below are typical; tell the user to check the current limits in their engine and plan. The studio never logs in to an engine; it writes text the user pastes.
+Engines change often. Field limits below are typical; tell the user to check the current limits in their engine and plan. The studio never logs in to an engine; it writes text the user pastes. These prompts are optional: the studio renders its own audio from `03_score.json` (melody-composition skill); engines are for users who also want a version with sung words.
 
 ## 1. Inputs in Suno (Custom mode)
 | Field | What goes in | Source file |

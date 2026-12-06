@@ -64,7 +64,7 @@ Gentle EQ → glue bus compression (1-2 dB) → saturation (optional) → stereo
   "duration_target": "3:30",
   "explicit": false,
   "credits": {"lyricist": "", "composer": "", "producer": "", "vocals": "", "arranger": "", "mixing": "", "mastering": ""},
-  "ai_disclosure": "Lyrics and composition written with AI assistance (SWARA-AI on Claude); audio generated with <engine>; human-curated and edited.",
+  "ai_disclosure": "Lyrics, melody and arrangement composed with AI assistance (SWARA-AI on Claude); instrumental synthesized by the SWARA-AI renderer; vocals by <singer> | or: audio generated with <engine>; human-curated and edited.",
   "isrc": "assigned by distributor",
   "upc": "assigned by distributor",
   "copyright_line": "℗ <release year> <owner>",

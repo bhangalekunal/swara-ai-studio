@@ -11,8 +11,9 @@ SWARA-AI (स्वर-AI) is a Marathi music studio run by five agents, all on 
 |---|---|---|
 | 1. Creative brief & sonic blueprint | `sangeetkar` | `01_blueprint.md`, `song.json.blueprint` |
 | 2. Lyric composition | `geetkar` writes, then `dhwani` makes the engine copy | `02_lyrics.md`, `02_lyrics_devanagari.txt`, `02_lyrics_phonetic.txt` |
-| 3. Arrangement & AI audio prompts | `vadyavrinda` | `03_arrangement.md`, `03_prompts.json` |
-| 4. Vocal & post-production guide | `dhwani` | `04_vocal_production.md` |
+| 3. Arrangement (+ optional Suno/Udio prompts) | `vadyavrinda` | `03_arrangement.md`, `03_prompts.json` |
+| 3b. Composition & audio render | `sangeetkar` (`JOB: score`) | `03_score.json`, `audio/` (instrumental, guide-voice demo, MIDI, MP3s) |
+| 4. Vocal guide & mastering (+ mixing a recorded vocal) | `dhwani` | `04_vocal_production.md`, `audio/` masters |
 | 5. Release & marketplace package | `prakashak` | `05_release.md`, `05_metadata.json` |
 | Package | `swara.py package` | `PACKAGE.md`, `package.json` |
 
@@ -20,12 +21,16 @@ The director delegates with the Agent tool using the plugin-qualified names: `sw
 
 Agents have file and shell tools only (Read, Write, Edit, Glob, Grep, Bash); no browser, no web.
 
-The studio writes **text deliverables**: lyrics, musical direction, prompts for AI audio engines (Suno, Udio), production notes and release copy. Agents do not log in to Suno/Udio or any other service, do not generate audio, and cannot hear audio. The user pastes the prompts into the engine and judges the takes. Be honest about that.
+The studio makes **real audio itself, with no AI audio service**: Sangeetkar composes every note in `03_score.json` (sargam), and the plugin's own scripts synthesize it locally (numpy + ffmpeg): an instrumental, a guide-voice demo and MIDI, mastered to -14 LUFS MP3s (skill `melody-composition`). Be honest about the limits:
+- The guide voice sings the melody on each syllable's vowel; it does not pronounce words. Real sung Marathi comes from a human singer recording over the instrumental (Dhwani mixes it with `master_audio.py --vocal`), or optionally from the Suno/Udio prompts the studio also writes.
+- Agents cannot hear audio. They judge by music theory, the scripts' measurements and the user's listening notes.
+- Agents never log in to Suno/Udio or any other service, and never upload or publish.
 
 ## Paths
 - Workspace = the folder the user runs Claude in. Songs live in `songs/<slug>/`. Optional studio profile: `studio/artist-profile.json` (artist name, preferred voices, labels) and `studio/catalog.md` (one line per finished song).
 - Plugin files: `${CLAUDE_PLUGIN_ROOT}/skills/<name>/SKILL.md`, `${CLAUDE_PLUGIN_ROOT}/scripts/swara.py`, `${CLAUDE_PLUGIN_ROOT}/templates/`. If the variable is not expanded, Glob `**/swara-ai/scripts/swara.py` under `~/.claude/plugins` (or the workspace).
 - Script (Python 3.9+, standard library only): `python "<scripts>/swara.py" <new|check|meter|package|status> ...` (`meter` prints the syllable count of every lyric line). On Windows, if `python` is not found, use `py`. Run it from the workspace folder so it finds `songs/`.
+- Audio scripts: `score_tools.py` (standard library), `render_audio.py` and `master_audio.py` (need `numpy` and `imageio-ffmpeg`: `pip install -r "<scripts>/requirements.txt"`; ask the director before installing).
 
 ## Song folder
 ```
@@ -36,8 +41,11 @@ songs/<slug>/
   02_lyrics_devanagari.txt    Geetkar: engine copy in Devanagari with section tags
   02_lyrics_phonetic.txt      Dhwani: engine copy in phonetic Roman Marathi with section tags + vocal cues
   03_arrangement.md           Vadyavrinda: instrument map per section, transitions, dynamics
-  03_prompts.json             Vadyavrinda: style prompts for Suno/Udio (schema below)
-  04_vocal_production.md      Dhwani: vocal persona, pronunciation table, EQ/reverb/mastering targets
+  03_prompts.json             Vadyavrinda: optional style prompts for Suno/Udio (schema below)
+  03_score.json               Sangeetkar: the composed song in sargam (format: melody-composition skill)
+  04_vocal_production.md      Dhwani: vocal persona, recording guide, pronunciation table, EQ/reverb/mastering targets
+  audio/                      rendered + mastered audio: <slug>_instrumental.wav/.mp3, <slug>_guide.wav, <slug>_demo.mp3,
+                              <slug>.mid, timeline.json, master_report.json, <slug>_master.wav/.mp3 (with a recorded vocal), _old/
   05_release.md               Prakashak: titles, descriptions, cover-art prompt, social hooks
   05_metadata.json            Prakashak: streaming metadata
   PACKAGE.md, package.json    built by `swara.py package`
@@ -51,7 +59,8 @@ songs/<slug>/
 | `blueprint.*` | sangeetkar |
 | `lyrics.*` (`version`, `form`, `hook`, `sections`) | geetkar; `lyrics.phonetic_version` dhwani |
 | `arrangement.*` | vadyavrinda |
-| `vocals.*` | dhwani |
+| `audio.*` | sangeetkar (score version, length, vocal range, files) |
+| `vocals.*` | dhwani (including `vocals.recording`) |
 | `release.*`, `title_marathi`, `title_english` | prakashak (title_* may be set early as working titles by sangeetkar) |
 | `studio/catalog.md` (one line per packaged song) | prakashak |
 | `status` | the agent finishing a phase; the director sets `lyrics-approved` when the user approves |
@@ -60,7 +69,7 @@ songs/<slug>/
 Edit only your keys. Keep JSON valid UTF-8 (write Devanagari as real characters, not `\u` escapes).
 
 ## Status flow (`song.json.status`)
-`planning` -> `blueprint` -> `lyrics-draft` -> `lyrics-approved` -> `phonetic-ready` -> `arranged` -> `vocal-guide` -> `release-ready` -> `packaged`. Set it when your phase is done. Never skip ahead, and never move it backwards: on a revision of an earlier phase (for example a phonetic fix after the song is packaged), leave the status as it is and say in your report which later files may need a refresh (usually re-run `swara.py package`).
+`planning` -> `blueprint` -> `lyrics-draft` -> `lyrics-approved` -> `phonetic-ready` -> `arranged` -> `scored` -> `mastered` -> `release-ready` -> `packaged`. (`vocal-guide` is the older name for the step after `arranged`, kept for songs made without a score.) Set it when your phase is done. Never skip ahead, and never move it backwards: on a revision of an earlier phase (for example a phonetic fix after the song is packaged), leave the status as it is and say in your report which later files may need a refresh (usually re-run `swara.py package`).
 
 ## 03_prompts.json schema
 ```json

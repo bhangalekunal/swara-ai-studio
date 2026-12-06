@@ -1,0 +1,4 @@
+# Audio rendering (render_audio.py) and mastering (master_audio.py).
+# swara.py and score_tools.py need only the Python standard library.
+numpy>=1.24
+imageio-ffmpeg>=0.4.9

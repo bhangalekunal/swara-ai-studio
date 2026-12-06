@@ -3,7 +3,7 @@
 
 Usage (run from the workspace folder):
   python swara.py new <slug> [--idea "concept"]   create songs/<slug>/ with song.json
-  python swara.py check songs/<slug>              validate lyrics, prompts, pronunciation table, metadata
+  python swara.py check songs/<slug>              validate lyrics, score, prompts, pronunciation table, metadata, audio
   python swara.py package songs/<slug> [--force]  build PACKAGE.md and package.json
   python swara.py meter songs/<slug>              syllables (aksharas) per lyric line, per section
   python swara.py status                          list songs with phase and next step
@@ -16,6 +16,9 @@ import json
 import re
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import score_tools  # noqa: E402  (standard library only)
 
 for _stream in (sys.stdout, sys.stderr):
     try:
@@ -34,6 +37,7 @@ FILES = {
     "lyrics_ph": "02_lyrics_phonetic.txt",
     "arrangement": "03_arrangement.md",
     "prompts": "03_prompts.json",
+    "score": "03_score.json",
     "vocal": "04_vocal_production.md",
     "release": "05_release.md",
     "metadata": "05_metadata.json",
@@ -45,11 +49,15 @@ NEXT_STEP = {
     "lyrics-draft": "approve lyrics (write-lyrics)",
     "lyrics-approved": "phonetic sheet (dhwani)",
     "phonetic-ready": "arrange (vadyavrinda)",
-    "arranged": "vocal-guide (dhwani)",
-    "vocal-guide": "release-pack (prakashak)",
+    "arranged": "compose score + render audio (sangeetkar)",
+    "scored": "listen to the demo, then vocal guide + master (dhwani)",
+    "mastered": "release-pack (prakashak)",
+    "vocal-guide": "release-pack (prakashak)",  # songs made before audio rendering existed
     "release-ready": "package",
-    "packaged": "generate takes in your engine; fix-take if needed",
+    "packaged": "record a real vocal over the instrumental and run master --vocal (or try the optional Suno prompts)",
 }
+LATE_STATUSES = ("phonetic-ready", "arranged", "scored", "mastered", "vocal-guide", "release-ready", "packaged")
+AUDIO_STATUSES = ("scored", "mastered", "release-ready", "packaged")
 
 DEVANAGARI = re.compile(r"[ऀ-ॿ]")
 DEV_WORD = re.compile(r"[ऀ-ॣ॰-ॿ]+")
@@ -302,7 +310,7 @@ def check_song(folder: Path) -> tuple[list[str], list[str], list[str], dict]:
         long_cues = [c for s in ph_sections for c in s["cues"] if len(c.split()) > 5]
         for c in long_cues:
             warnings.append(f"{FILES['lyrics_ph']}: long cue tag may get sung: {c}")
-    elif dev_sections is not None and song.get("status") in ("phonetic-ready", "arranged", "vocal-guide", "release-ready", "packaged"):
+    elif dev_sections is not None and song.get("status") in LATE_STATUSES:
         errors.append(f"{FILES['lyrics_ph']} missing but status is {song.get('status')}")
 
     # --- pronunciation table ---
@@ -350,6 +358,38 @@ def check_song(folder: Path) -> tuple[list[str], list[str], list[str], dict]:
                 warnings.append(f"{FILES['prompts']}: avoid 'style of / sounds like' - never reference real artists")
         elif prompts is not None:
             errors.append(f"{FILES['prompts']}: must be a JSON object")
+
+    # --- score and audio ---
+    if (p := present("score")):
+        score = load_json(p, errors, FILES["score"])
+        if isinstance(score, dict):
+            s_probs, s_notes, timeline = score_tools.check(score)
+            errors += [f"{FILES['score']}: {x}" for x in s_probs]
+            warnings += [f"{FILES['score']}: {x}" for x in s_notes]
+            if dev_text:
+                dev_lines = {re.sub(r"\s+", " ", l).strip() for s in (dev_sections or []) for l in s["lines"]}
+                for sec in score.get("sections", []):
+                    for ln in sec.get("lines", []):
+                        lyric = re.sub(r"\s+", " ", str(ln.get("lyric", ""))).strip()
+                        if lyric and DEVANAGARI.search(lyric) and lyric not in dev_lines:
+                            warnings.append(f"{FILES['score']}: lyric in {sec.get('name', '?')} is not a line of {FILES['lyrics_dev']}: {lyric[:40]}")
+            secs = [t for t in timeline if "name" in t]
+            if secs:
+                m, sec_ = divmod(int(secs[-1]["end_s"]), 60)
+                info.append(f"score: {len(secs)} sections, {m}:{sec_:02d}")
+        elif score is not None:
+            errors.append(f"{FILES['score']}: must be a JSON object")
+    elif song.get("status") in AUDIO_STATUSES and song.get("audio"):
+        errors.append(f"{FILES['score']} missing but song.json has audio")
+    slug = song.get("slug") or folder.name
+    audio_dir = folder / "audio"
+    if song.get("status") in AUDIO_STATUSES and present("score"):
+        if not (audio_dir / f"{slug}_guide.wav").exists():
+            warnings.append(f"audio/{slug}_guide.wav missing - render the score (render_audio.py)")
+        elif (audio_dir / f"{slug}_guide.wav").stat().st_mtime < (folder / FILES["score"]).stat().st_mtime:
+            warnings.append(f"audio is older than {FILES['score']} - re-render (render_audio.py) and re-master")
+    if song.get("status") in ("mastered", "release-ready", "packaged") and present("score") and not (audio_dir / f"{slug}_demo.mp3").exists():
+        warnings.append(f"audio/{slug}_demo.mp3 missing - run master_audio.py")
 
     # --- metadata ---
     if (p := present("metadata")):
@@ -443,6 +483,34 @@ def code_block(text: str, lang: str = "text") -> str:
     return f"{fence}{lang}\n{text.rstrip()}\n{fence}"
 
 
+AUDIO_ROLES = {
+    "_master.mp3": "final master with the recorded vocal", "_master.wav": "final master with the recorded vocal (WAV)",
+    "_demo.mp3": "demo: melody sung by the guide voice", "_instrumental.mp3": "mastered instrumental / karaoke",
+    "_guide.wav": "unmastered render with guide voice", "_instrumental.wav": "unmastered instrumental",
+    ".mid": "multitrack MIDI for a DAW",
+}
+
+
+def audio_listing(folder: Path) -> list[dict]:
+    d = folder / "audio"
+    if not d.is_dir():
+        return []
+    report = {}
+    try:
+        report = json.loads((d / "master_report.json").read_text(encoding="utf-8")).get("outputs", {})
+    except (OSError, json.JSONDecodeError, AttributeError):
+        pass
+    out = []
+    for f in sorted(d.iterdir()):
+        role = next((v for k, v in AUDIO_ROLES.items() if f.name.endswith(k)), None)
+        if not f.is_file() or not role:
+            continue
+        r = report.get(f.name) or report.get(f.with_suffix(".wav").name) or {}
+        detail = f"{r['duration_s']:.0f} s, {r['after_lufs']:.1f} LUFS" if r.get("duration_s") else f"{f.stat().st_size // 1024} KB"
+        out.append({"file": f.name, "what": role, "detail": detail})
+    return out
+
+
 def cmd_package(args) -> int:
     folder = song_dir(args.song)
     errors, warnings, _info, song = check_song(folder)
@@ -516,6 +584,14 @@ def cmd_package(args) -> int:
         if prompts.get("engine_notes"):
             body += [f"*Engine notes:* {prompts['engine_notes']}"]
         section("AI audio prompts (Suno / Udio)", "\n".join(body))
+    audio_files = audio_listing(folder)
+    if audio_files:
+        rows = ["| File | What it is | Length / loudness |", "|---|---|---|"]
+        rows += [f"| `audio/{a['file']}` | {a['what']} | {a['detail']} |" for a in audio_files]
+        rows += ["", "The guide voice sings the melody on the lyric's vowels; it cannot pronounce words. "
+                 "For real sung words, a singer records over the instrumental and Dhwani mixes it in "
+                 "(`/swara-ai:master <slug> <vocal file>`), or try the optional Suno/Udio prompts in `03_prompts.json`."]
+        section("Audio (composed by Sangeetkar, rendered locally - no AI audio service)", "\n".join(rows))
     section("Phase 4 - Vocal & Post-Production (Dhwani)", demote(read("vocal")))
     section("Phase 5 - Release & Marketplace (Prakashak)", demote(read("release")))
     if meta:
@@ -529,6 +605,8 @@ def cmd_package(args) -> int:
         "lyrics": {"devanagari": read("lyrics_dev"), "phonetic": read("lyrics_ph")},
         "prompts": prompts,
         "metadata": meta,
+        "score": read_json("score"),
+        "audio": audio_files,
         "documents": {key: read(key) for key in ("blueprint", "lyrics_md", "arrangement", "vocal", "release")},
         "warnings": warnings,
     }

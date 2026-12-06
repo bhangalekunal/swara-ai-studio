@@ -1,0 +1,11 @@
+{
+  "slug": "pahila-paaus",
+  "idea": "Example song shipped with SWARA-AI: a monsoon first-love bhavgeet",
+  "title_marathi": "पहिला पाऊस",
+  "title_english": "The First Rain",
+  "status": "lyrics-approved",
+  "concept": {"theme": "first monsoon rain and a waiting heart", "genre": "bhavgeet", "mood": "tender, hopeful", "singer": "female", "audience": "Marathi listeners", "use": "example", "jingle": false},
+  "blueprint": {"form": "Bhavgeet", "raga": "Desh", "key": "A", "bpm": 92, "taal": "keherwa", "time_signature": "4/4", "voice": "female"},
+  "lyrics": {"version": 1, "form": "Bhavgeet", "hook": "पहिला पाऊस आला रे"},
+  "approvals": {"lyrics": true}
+}
