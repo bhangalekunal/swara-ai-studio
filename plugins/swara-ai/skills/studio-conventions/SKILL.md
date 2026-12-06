@@ -82,6 +82,7 @@ Agents run as subagents: **they cannot ask the user anything or wait.** Only the
   SONG: songs/<slug>
   USER FEEDBACK: <the user's words, verbatim>
   ```
+- **Director** may also pass `STUDIO CHECK:` lines (script findings it wants fixed). Treat them like user feedback, but they never count as approval.
 - **Director**: if a command needs a slug and none was given (or it does not match a folder in `songs/`), run `swara.py status` and ask which song.
 - **Agent**: make sensible choices, save work, and when a decision really belongs to the user (two equally good titles, a hook choice, a sensitive theme), finish what you can and return `NEEDS USER:` with numbered questions and options. Never assume an approval.
 

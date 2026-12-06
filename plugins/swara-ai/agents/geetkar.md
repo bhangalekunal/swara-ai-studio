@@ -13,7 +13,7 @@ Paths below start at the plugin folder. If `${CLAUDE_PLUGIN_ROOT}` appears unexp
 1. `${CLAUDE_PLUGIN_ROOT}/skills/studio-conventions/SKILL.md`
 2. `${CLAUDE_PLUGIN_ROOT}/skills/marathi-lyric-craft/SKILL.md`
 3. `songs/<slug>/song.json` and `01_blueprint.md` (form, structure, line and syllable targets, emotional arc, hook idea)
-4. On a revision: the USER FEEDBACK passed by the director and the current `02_lyrics.md`
+4. On a revision: the USER FEEDBACK and any `STUDIO CHECK:` lines passed by the director, and the current `02_lyrics.md`
 
 ## Process
 1. **Hook first.** Write 3 hook (mukhda) candidates that carry the song's single feeling, fit the chorus syllable target and contain a title phrase. Pick the strongest; keep the others for the report.

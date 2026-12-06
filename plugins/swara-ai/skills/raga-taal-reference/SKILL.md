@@ -26,11 +26,12 @@ Sa = tonic. Komal = flat (r g d n), tivra Ma = sharp (M). Light Marathi songs of
 | Durga | S R m P D | Joyful, devotional (Goddess) | Night | Pentatonic |
 | Bilawal | S R G m P D N | Bright, plain | Morning | Major (Ionian) |
 | Asavari / Jaunpuri | S R g m P d n | Serious, introspective | Morning | Natural minor |
-| Marwa / Puriya Dhanashri | r, M, (d) | Dusk anxiety, intense | Sunset | — |
+| Marwa | S r G M D N (no Pa) | Dusk restlessness, tension | Sunset | — |
+| Puriya Dhanashri | S r G M P d N | Dusk longing, intense devotion | Sunset | — |
 
 **Chords for fusion:** Yaman → I-II-V-I with #4 colour (e.g. C - D - G - C); Bhairavi → i-bII-bVII-i (E phrygian: Em - F - D - Em); Khamaj → I-bVII-IV-I; Kafi/Bhimpalasi → i-IV-bVII-i (Dorian); Shivranjani/Kirwani → i-iv-V-i (harmonic minor); Bhoop/Pahadi → I-vi-IV-V pop progressions sit naturally.
 
-**Keys by voice (Sa):** male pop/bhavgeet C-D (often C#/D for male playback), male low/rap A-B; female pop/bhavgeet F-G#, female high folk/Lavani G#-A#.
+**Keys by voice (Sa):** male pop/bhavgeet C-D (often C#/D for male playback), male low/rap A-B; female pop/bhavgeet G-A, female high folk/Lavani A#-C. These are starting points: AI engines pick their own key, so the key matters most as a range guide for Geetkar's held notes and for a human re-recording.
 
 ## 2. Taals and grooves
 | Taal | Beats | Divisions | Use | Typical BPM |

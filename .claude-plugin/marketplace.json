@@ -5,14 +5,14 @@
   },
   "metadata": {
     "description": "SWARA-AI: a five-agent Marathi music studio (Claude Opus 5.5) that writes, composes, arranges and packages original Marathi songs, with Suno/Udio-ready prompts and release metadata.",
-    "version": "0.1.4"
+    "version": "0.1.5"
   },
   "plugins": [
     {
       "name": "swara-ai",
       "source": "./plugins/swara-ai",
       "description": "Geetkar (lyricist), Sangeetkar (composer), Vadyavrinda (arranger + AI audio prompts), Dhwani (vocal director + mix/master guide) and Prakashak (release manager) produce a complete, release-ready Marathi Song Production Package.",
-      "version": "0.1.4",
+      "version": "0.1.5",
       "author": {
         "name": "Kunal Bhangale"
       },

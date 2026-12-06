@@ -113,9 +113,14 @@ METER_SECTIONS = {"verse", "chorus", "pre-chorus", "post-chorus", "bridge"}
 METER_SPREAD_LIMIT = 3  # Geetkar aims for +/-1; warn only when a section clearly wanders
 
 
+BACKING_VOCALS = re.compile(r"\([^)]*\)")
+
+
 def aksharas(line: str) -> int:
-    """Count written Devanagari syllables (aksharas): each independent vowel, and each
-    consonant that is not joined to the next one by a virama (a conjunct counts once)."""
+    """Count written Devanagari syllables (aksharas) of the lead line: each independent vowel,
+    and each consonant not joined to the next one by a virama (a conjunct counts once).
+    Backing-vocal answers in parentheses are not part of the lead line's meter."""
+    line = BACKING_VOCALS.sub("", line)
     count = 0
     for i, ch in enumerate(line):
         if INDEPENDENT_VOWEL.match(ch):
@@ -174,7 +179,8 @@ def check_song(folder: Path) -> tuple[list[str], list[str], list[str], dict]:
     if not song_path.exists():
         return [f"{song_path} not found"], [], [], {}
     song = load_json(song_path, errors, "song.json") or {}
-    jingle = bool(song.get("concept", {}).get("jingle"))
+    concept = song.get("concept") if isinstance(song.get("concept"), dict) else {}
+    jingle = bool(concept.get("jingle"))
 
     def present(key: str) -> Path | None:
         p = folder / FILES[key]

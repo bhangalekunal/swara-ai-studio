@@ -167,6 +167,10 @@ class SwaraTest(unittest.TestCase):
         self.assertIn(" 10  सांज झाली आभाळ भरले", out)
         self.assertIn("  7  क्षण ज्ञान स्त्री कृष्ण", out)
 
+    def test_meter_ignores_backing_vocals(self):
+        self.write("02_lyrics_devanagari.txt", "[Chorus]\nसांज झाली (हो हो हो)\n[End]\n")
+        self.assertIn("  4  सांज झाली (हो हो हो)", self.run_cmd("meter", "songs/test-song").stdout)
+
     def test_uneven_meter_warns(self):
         self.full_song()
         self.write("02_lyrics_devanagari.txt", DEV.replace("काळजात पाऊस उतरले", "पाऊस"))

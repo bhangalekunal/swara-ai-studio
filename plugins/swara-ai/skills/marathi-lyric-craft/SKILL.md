@@ -9,7 +9,7 @@ description: How to write original, singable Marathi song lyrics - song forms (B
 |---|---|---|---|---|
 | **Bhavgeet** (भावगीत) | Lyrical, intimate, poetic | Mukhda + 2-3 antaras, mukhda returns | Even lines, 14-16 matra; Dadra or slow Keherwa | Literary but simple; nature imagery (पाऊस, सांज, चांदणे) |
 | **Abhang** (अभंग) | Devotional, Warkari | Short couplet stanzas, refrain of the deity's name | Bhajani theka (8 beats), builds with taal/mridang | Plain spoken Marathi, direct address to विठ्ठल/पांडुरंग; group chant |
-| **Lavani** (लावणी) | Sensuous, witty, dance | Fast mukhda, verses with teasing dialogue, "जी जी" fillers | Dholki theka, fast 8-beat; Khamaj/Pilu colours | Playful double meaning kept tasteful; ornamented vowels on line ends |
+| **Lavani** (लावणी) | Sensuous, witty, dance | Fast mukhda, verses with teasing dialogue, playful address ("राया", "सजणा") and vocables (हो, गं) | Dholki theka, fast 8-beat; Khamaj/Pilu colours | Playful double meaning kept tasteful; ornamented vowels on line ends |
 | **Powada** (पोवाडा) | Heroic ballad | Narrative stanzas + "जी जी जी" chorus | Driving dafli/tuntuna, 8-beat | Storytelling, third person, historical pride |
 | **Koli Geet** (कोळीगीत) | Fisherfolk, festive, sway | Short repetitive refrain, call-and-response | 6/8 sway (Dadra), dholki | Coastal words: होडी, दर्या, सागर, कोळीवाडा |
 | **Gondhal** (गोंधळ) | Ritual, Goddess (Tulja Bhavani) | Invocation, story, refrain "उदो उदो" | Sambal, fast build | Devotional energy, call-and-response |
