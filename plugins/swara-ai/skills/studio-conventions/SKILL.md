@@ -16,6 +16,10 @@ SWARA-AI (स्वर-AI) is a Marathi music studio run by five agents, all on 
 | 5. Release & marketplace package | `prakashak` | `05_release.md`, `05_metadata.json` |
 | Package | `swara.py package` | `PACKAGE.md`, `package.json` |
 
+The director delegates with the Agent tool using the plugin-qualified names: `swara-ai:sangeetkar`, `swara-ai:geetkar`, `swara-ai:dhwani`, `swara-ai:vadyavrinda`, `swara-ai:prakashak`. If those names are not available, the plugin is not installed or enabled: tell the user to run `/plugin install swara-ai@swara-ai-studio` and stop, rather than doing the agents' work in the main conversation.
+
+Agents have file and shell tools only (Read, Write, Edit, Glob, Grep, Bash); no browser, no web.
+
 The studio writes **text deliverables**: lyrics, musical direction, prompts for AI audio engines (Suno, Udio), production notes and release copy. Agents do not log in to Suno/Udio or any other service, do not generate audio, and cannot hear audio. The user pastes the prompts into the engine and judges the takes. Be honest about that.
 
 ## Paths
