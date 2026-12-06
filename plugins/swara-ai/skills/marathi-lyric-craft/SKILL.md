@@ -38,7 +38,7 @@ description: How to write original, singable Marathi song lyrics - song forms (B
 
 ## 5. Imagery and register - avoid "translated English"
 - Use concrete Maharashtrian images: सह्याद्री, किल्ला, वारी, पालखी, तुळस, अंगण, वाडा, चाळ, कट्टा, मुंबई लोकल, पावसाळा, भात-शेती, कोकणाचा किनारा, गुढी, मोदक, नऊवारी, पैठणी, चंद्रकोर, चांदणे.
-- Write emotions the way Marathi speakers say them: "मन हलकं झालं" not "मी हलकं वाटलं"; "जीव लागेना" (can't feel at peace) not a translation of "my heart is broken".
+- Write emotions the way Marathi speakers say them: "जीव भांड्यात पडला" for relief, "जीव लागेना" for restlessness, "मन हलकं झालं" for a lighter heart. Use real Marathi idioms instead of translating English ones: "डाव्या हाताचा मळ" for "a piece of cake", not "केकचा तुकडा".
 - Forbidden: literal English idioms ("तू माझ्या डोळ्याचं सफरचंद"), calques, random English words for rhyme, Hindi words where a Marathi word exists (unless the song is deliberately Hinglish/Minglish and the user wants that).
 - Spoken vs literary: Bhavgeet/abhang may use literary forms (येई, जाई); pop and rap use spoken forms (येतो, गेलं, आलंय). Stay consistent within a song.
 

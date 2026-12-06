@@ -189,6 +189,13 @@ def check_song(folder: Path) -> tuple[list[str], list[str], list[str], dict]:
             errors.append(f"{FILES['lyrics_ph']}: contains Devanagari characters (phonetic sheet must be Roman only)")
         if re.search(r"[āīūṇḷṭḍṣśṛṃ]", ph_text):
             warnings.append(f"{FILES['lyrics_ph']}: diacritics found; engines ignore them, use plain letters")
+        lyr = song.get("lyrics", {}) if isinstance(song.get("lyrics"), dict) else {}
+        try:
+            lv, pv = int(lyr.get("version") or 0), int(lyr.get("phonetic_version") or 0)
+        except (TypeError, ValueError):
+            lv = pv = 0
+        if lv and pv and pv < lv:
+            warnings.append(f"{FILES['lyrics_ph']}: phonetic sheet is from lyrics v{pv} but lyrics are v{lv}; ask Dhwani to update it")
         if dev_sections is not None:
             dev_seq = [s["type"] for s in dev_sections if s["type"]]
             ph_seq = [s["type"] for s in ph_sections if s["type"]]

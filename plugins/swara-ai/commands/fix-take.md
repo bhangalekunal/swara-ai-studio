@@ -9,4 +9,5 @@ Sort each problem and delegate with the user's words verbatim as USER FEEDBACK:
 - **Mispronounced word / accent** → `dhwani` (alternative spellings, update the phonetic sheet and table). If no spelling can fix it → `geetkar` to replace the word, then `dhwani` again.
 - **Wrong style, energy, instruments, tempo, vocal type** → `vadyavrinda` (new prompt variants, one change each, old prompts kept in history).
 - **Line too long / rushed / awkward to sing** → `geetkar` (change only those lines), then `dhwani` (`JOB: phonetic`).
+If Geetkar changed any Devanagari line, show the user the changed lines and get their OK before packaging (it updates `approvals.lyrics`).
 Then run `python "${CLAUDE_PLUGIN_ROOT}/scripts/swara.py" package songs/<slug>` to rebuild the package, and show the user exactly what to paste into the engine next (changed lines or the new prompt in code blocks), plus a tip such as using the engine's section replace for a single line.

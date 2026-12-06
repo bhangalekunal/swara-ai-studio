@@ -151,6 +151,16 @@ class SwaraTest(unittest.TestCase):
         self.assertIn("read as English words: pony", r.stdout)
         self.assertIn("'zh' found", r.stdout)
 
+    def test_stale_phonetic_sheet_warns(self):
+        self.full_song()
+        song = json.loads((self.song / "song.json").read_text(encoding="utf-8"))
+        song["lyrics"].update(version=3, phonetic_version=2)
+        self.write("song.json", song)
+        self.assertIn("phonetic sheet is from lyrics v2 but lyrics are v3", self.run_cmd("check", "songs/test-song").stdout)
+        song["lyrics"]["phonetic_version"] = 3
+        self.write("song.json", song)
+        self.assertNotIn("phonetic sheet is from", self.run_cmd("check", "songs/test-song").stdout)
+
     def test_prompt_rules(self):
         self.full_song()
         bad = dict(PROMPTS, short=[PROMPTS["short"][0], "Bhavgeet in the style of someone", "x" * 201])

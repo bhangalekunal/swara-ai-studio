@@ -66,7 +66,8 @@ Edit only your keys. Keep JSON valid UTF-8 (write Devanagari as real characters,
   "detailed": "full prompt, any length the engine allows",
   "exclude": "comma-separated negative styles",
   "udio_tags": "comma-separated tags for Udio",
-  "variants_purpose": ["what prompt 1 tries", "what prompt 2 tries", "what prompt 3 tries"]
+  "variants_purpose": ["what prompt 1 tries", "what prompt 2 tries", "what prompt 3 tries"],
+  "history": [{"date": "YYYY-MM-DD", "short": ["..."], "why_replaced": "what the takes did wrong"}]
 }
 ```
 
@@ -77,6 +78,7 @@ Agents run as subagents: **they cannot ask the user anything or wait.** Only the
   SONG: songs/<slug>
   USER FEEDBACK: <the user's words, verbatim>
   ```
+- **Director**: if a command needs a slug and none was given (or it does not match a folder in `songs/`), run `swara.py status` and ask which song.
 - **Agent**: make sensible choices, save work, and when a decision really belongs to the user (two equally good titles, a hook choice, a sensitive theme), finish what you can and return `NEEDS USER:` with numbered questions and options. Never assume an approval.
 
 ## Versioning - never destroy work
