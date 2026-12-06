@@ -25,7 +25,7 @@ The studio writes **text deliverables**: lyrics, musical direction, prompts for 
 ## Paths
 - Workspace = the folder the user runs Claude in. Songs live in `songs/<slug>/`. Optional studio profile: `studio/artist-profile.json` (artist name, preferred voices, labels) and `studio/catalog.md` (one line per finished song).
 - Plugin files: `${CLAUDE_PLUGIN_ROOT}/skills/<name>/SKILL.md`, `${CLAUDE_PLUGIN_ROOT}/scripts/swara.py`, `${CLAUDE_PLUGIN_ROOT}/templates/`. If the variable is not expanded, Glob `**/swara-ai/scripts/swara.py` under `~/.claude/plugins` (or the workspace).
-- Script (Python 3.9+, standard library only): `python "<scripts>/swara.py" <new|check|package|status> ...`. On Windows, if `python` is not found, use `py`. Run it from the workspace folder so it finds `songs/`.
+- Script (Python 3.9+, standard library only): `python "<scripts>/swara.py" <new|check|meter|package|status> ...` (`meter` prints the syllable count of every lyric line). On Windows, if `python` is not found, use `py`. Run it from the workspace folder so it finds `songs/`.
 
 ## Song folder
 ```
@@ -54,7 +54,7 @@ songs/<slug>/
 | `vocals.*` | dhwani |
 | `release.*`, `title_marathi`, `title_english` | prakashak (title_* may be set early as working titles by sangeetkar) |
 | `studio/catalog.md` (one line per packaged song) | prakashak |
-| `status` | the agent finishing a phase |
+| `status` | the agent finishing a phase; the director sets `lyrics-approved` when the user approves |
 | `approvals` | director only |
 
 Edit only your keys. Keep JSON valid UTF-8 (write Devanagari as real characters, not `\u` escapes).

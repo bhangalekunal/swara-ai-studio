@@ -5,6 +5,7 @@ Usage (run from the workspace folder):
   python swara.py new <slug> [--idea "concept"]   create songs/<slug>/ with song.json
   python swara.py check songs/<slug>              validate lyrics, prompts, pronunciation table, metadata
   python swara.py package songs/<slug> [--force]  build PACKAGE.md and package.json
+  python swara.py meter songs/<slug>              syllables (aksharas) per lyric line, per section
   python swara.py status                          list songs with phase and next step
 """
 from __future__ import annotations
@@ -106,6 +107,30 @@ def parse_lyrics(text: str) -> list[dict]:
     return sections
 
 
+INDEPENDENT_VOWEL = re.compile("[ऄ-औॠॡॲ-ॷ]")
+CONSONANT = re.compile("[क-हक़-य़ॹ-ॿ]")
+METER_SECTIONS = {"verse", "chorus", "pre-chorus", "post-chorus", "bridge"}
+METER_SPREAD_LIMIT = 3  # Geetkar aims for +/-1; warn only when a section clearly wanders
+
+
+def aksharas(line: str) -> int:
+    """Count written Devanagari syllables (aksharas): each independent vowel, and each
+    consonant that is not joined to the next one by a virama (a conjunct counts once)."""
+    count = 0
+    for i, ch in enumerate(line):
+        if INDEPENDENT_VOWEL.match(ch):
+            count += 1
+        elif CONSONANT.match(ch):
+            nxt = line[i + 1] if i + 1 < len(line) else ""
+            if nxt != VIRAMA:
+                count += 1
+    return count
+
+
+def meter_report(sections: list[dict]) -> list[tuple[str, list[tuple[int, str]]]]:
+    return [(s["tag"], [(aksharas(line), line) for line in s["lines"]]) for s in sections if s["type"]]
+
+
 def tricky_words(text: str) -> list[str]:
     """Devanagari words with ळ, ज्ञ, क्ष, ण, ऋ/ृ or anusvara before a consonant."""
     found: list[str] = []
@@ -180,6 +205,11 @@ def check_song(folder: Path) -> tuple[list[str], list[str], list[str], dict]:
         choruses = [tuple(s["lines"]) for s in dev_sections if s["type"] == "chorus" and "final" not in s["tag"].lower()]
         if len(set(choruses)) > 1:
             warnings.append(f"{FILES['lyrics_dev']}: chorus text differs between repeats (fine only if intended)")
+        for s in dev_sections:
+            if s["type"] in METER_SECTIONS and len(s["lines"]) >= 2:
+                counts_line = [aksharas(line) for line in s["lines"]]
+                if max(counts_line) - min(counts_line) > METER_SPREAD_LIMIT:
+                    warnings.append(f"{FILES['lyrics_dev']}: uneven meter in {s['tag']}: syllables per line {counts_line} (run `swara.py meter`)")
         info.append("lyrics: " + ", ".join(f"{k} x{v}" for k, v in counts.items()) + f"; {sum(len(s['lines']) for s in dev_sections)} lines")
 
     if (p := present("lyrics_ph")):
@@ -251,6 +281,8 @@ def check_song(folder: Path) -> tuple[list[str], list[str], list[str], dict]:
                     info.append(f"short[{i}]: {n} chars")
                 if DEVANAGARI.search(s):
                     warnings.append(f"{FILES['prompts']}: short[{i}] contains Devanagari; style fields work best in English")
+                if not re.search(r"\d{2,3}\s*bpm", s, re.I):
+                    warnings.append(f"{FILES['prompts']}: short[{i}] has no BPM number")
                 if "marathi" not in s.lower():
                     warnings.append(f"{FILES['prompts']}: short[{i}] does not say 'Marathi'; engines may drift to Hindi")
             if not str(prompts.get("detailed", "")).strip():
@@ -280,6 +312,21 @@ def check_song(folder: Path) -> tuple[list[str], list[str], list[str], dict]:
         if not (folder / FILES[key]).exists():
             info.append(f"pending: {FILES[key]}")
     return errors, warnings, info, song
+
+
+def cmd_meter(args) -> int:
+    folder = song_dir(args.song)
+    path = folder / FILES["lyrics_dev"]
+    if not path.exists():
+        print(f"{path} not found")
+        return 1
+    for tag, rows in meter_report(parse_lyrics(path.read_text(encoding="utf-8"))):
+        nums = [n for n, _ in rows]
+        spread = f"  (spread {max(nums) - min(nums)})" if nums else ""
+        print(f"{tag}{spread}")
+        for n, line in rows:
+            print(f"  {n:>3}  {line}")
+    return 0
 
 
 def cmd_new(args) -> int:
@@ -459,6 +506,9 @@ def main() -> int:
     p.add_argument("song")
     p.add_argument("--force", action="store_true")
     p.set_defaults(func=cmd_package)
+    p = sub.add_parser("meter")
+    p.add_argument("song")
+    p.set_defaults(func=cmd_meter)
     p = sub.add_parser("status")
     p.set_defaults(func=cmd_status)
     args = ap.parse_args()

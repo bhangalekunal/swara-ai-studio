@@ -161,6 +161,18 @@ class SwaraTest(unittest.TestCase):
         self.write("song.json", song)
         self.assertNotIn("phonetic sheet is from", self.run_cmd("check", "songs/test-song").stdout)
 
+    def test_meter_counts_aksharas(self):
+        self.write("02_lyrics_devanagari.txt", "[Verse 1]\nसांज झाली आभाळ भरले\nक्षण ज्ञान स्त्री कृष्ण\n[End]\n")
+        out = self.run_cmd("meter", "songs/test-song").stdout
+        self.assertIn(" 10  सांज झाली आभाळ भरले", out)
+        self.assertIn("  7  क्षण ज्ञान स्त्री कृष्ण", out)
+
+    def test_uneven_meter_warns(self):
+        self.full_song()
+        self.write("02_lyrics_devanagari.txt", DEV.replace("काळजात पाऊस उतरले", "पाऊस"))
+        self.write("02_lyrics_phonetic.txt", PH.replace("kaaljaat paaus utarle", "paaus"))
+        self.assertIn("uneven meter in [Verse 1]", self.run_cmd("check", "songs/test-song").stdout)
+
     def test_prompt_rules(self):
         self.full_song()
         bad = dict(PROMPTS, short=[PROMPTS["short"][0], "Bhavgeet in the style of someone", "x" * 201])
@@ -170,6 +182,7 @@ class SwaraTest(unittest.TestCase):
         self.assertIn("short[2] is 201 chars", r.stdout)
         self.assertIn("never reference real artists", r.stdout)
         self.assertIn("does not say 'Marathi'", r.stdout)
+        self.assertIn("short[1] has no BPM number", r.stdout)
 
     def test_missing_pronunciation_words_warn(self):
         self.full_song()

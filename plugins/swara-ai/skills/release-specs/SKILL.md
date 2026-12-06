@@ -78,7 +78,7 @@ Gentle EQ → glue bus compression (1-2 dB) → saturation (optional) → stereo
 
 ## 4. YouTube copy
 - Title: `<Marathi title> | <English title> | <form/genre> Marathi Song <year>` (≤ 100 chars, the important part in the first 60).
-- Description: 2-line hook, credits, full Devanagari lyrics, then romanized lyrics, then 3-5 hashtags (#MarathiSong #<Form> #<Theme>), AI disclosure line.
+- Description: 2-line hook, credits, full Devanagari lyrics, then reader-friendly romanized lyrics (plain spellings, not the engine-tuned phonetic sheet), then 3-5 hashtags (#MarathiSong #<Form> #<Theme>), AI disclosure line.
 - Tags: Marathi song, Marathi <form>, <theme> song, new Marathi song 2026, <mood>, <festival if any>.
 - YouTube's altered/synthetic content setting: disclose when the voice or visuals are AI-generated and realistic.
 
