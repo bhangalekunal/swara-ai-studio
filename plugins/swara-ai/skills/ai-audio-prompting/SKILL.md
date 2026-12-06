@@ -14,7 +14,7 @@ Engines change often. Field limits below are typical; tell the user to check the
 | Exclude styles | Negative styles | `03_prompts.json` `exclude` |
 | Title | Working title | `song.json.title_english` or Marathi |
 
-**Udio:** paste lyrics the same way (custom lyrics), tags from `udio_tags` into the prompt box; generate in 30-second sections and extend.
+**Udio:** paste lyrics the same way (custom lyrics), tags from `udio_tags` into the prompt box; generate, then extend or regenerate sections as the engine allows.
 
 ## 2. Devanagari or phonetic?
 Current engines usually sing Devanagari Marathi better than romanized text, because romanization gets read with English vowel rules. Recommend: **generate 2 takes with Devanagari first; if words are mispronounced, switch the problem lines (or the whole song) to the phonetic copy.** Mixing is allowed: keep Devanagari but replace one problem word with its phonetic spelling.

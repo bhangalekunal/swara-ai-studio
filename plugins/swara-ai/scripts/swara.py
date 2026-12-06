@@ -54,15 +54,17 @@ DEVANAGARI = re.compile(r"[ऀ-ॿ]")
 DEV_WORD = re.compile(r"[ऀ-ॣ॰-ॿ]+")
 VIRAMA = "्"
 ANUSVARA_BEFORE_CONSONANT = re.compile("ं[क-ह]")
+# common English words that phonetic Marathi spellings fall into (engines then sing English)
+ENGLISH_TRAPS = {"gone", "pony", "me", "ja", "fool", "sample", "tay", "bye"}
 
 # order matters: longer names first
 SECTION_TYPES = [
     ("pre-chorus", "pre-chorus"), ("pre chorus", "pre-chorus"), ("prechorus", "pre-chorus"),
     ("post-chorus", "post-chorus"), ("post chorus", "post-chorus"),
-    ("final chorus", "chorus"), ("chorus", "chorus"), ("mukhda", "chorus"), ("hook", "chorus"),
+    ("final chorus", "chorus"), ("chorus", "chorus"), ("mukhda", "chorus"), ("hook", "chorus"), ("refrain", "chorus"),
     ("verse", "verse"), ("antara", "verse"),
     ("intro", "intro"), ("bridge", "bridge"), ("outro", "outro"),
-    ("interlude", "interlude"), ("instrumental", "instrumental"), ("break", "break"),
+    ("interlude", "interlude"), ("instrumental", "instrumental"), ("breakdown", "break"), ("break", "break"),
     ("drop", "drop"), ("end", "end"),
 ]
 
@@ -198,6 +200,12 @@ def check_song(folder: Path) -> tuple[list[str], list[str], list[str], dict]:
                 for d, ph in zip(d_typed, p_typed):
                     if len(d["lines"]) != len(ph["lines"]):
                         warnings.append(f"line count differs in {d['tag']}: devanagari {len(d['lines'])} vs phonetic {len(ph['lines'])}")
+        ph_words = {w for s in ph_sections for line in s["lines"] for w in re.findall(r"[a-z]+", line.lower())}
+        traps = sorted(ph_words & ENGLISH_TRAPS)
+        if traps:
+            warnings.append(f"{FILES['lyrics_ph']}: spellings that read as English words: {', '.join(traps)} (see marathi-pronunciation section 4)")
+        if any("zh" in w for w in ph_words):
+            warnings.append(f"{FILES['lyrics_ph']}: 'zh' found; write झ as z (native words) or jh (loans)")
         long_cues = [c for s in ph_sections for c in s["cues"] if len(c.split()) > 5]
         for c in long_cues:
             warnings.append(f"{FILES['lyrics_ph']}: long cue tag may get sung: {c}")
@@ -236,6 +244,8 @@ def check_song(folder: Path) -> tuple[list[str], list[str], list[str], dict]:
                     info.append(f"short[{i}]: {n} chars")
                 if DEVANAGARI.search(s):
                     warnings.append(f"{FILES['prompts']}: short[{i}] contains Devanagari; style fields work best in English")
+                if "marathi" not in s.lower():
+                    warnings.append(f"{FILES['prompts']}: short[{i}] does not say 'Marathi'; engines may drift to Hindi")
             if not str(prompts.get("detailed", "")).strip():
                 warnings.append(f"{FILES['prompts']}: 'detailed' prompt is empty")
             if not str(prompts.get("exclude", "")).strip():
@@ -327,11 +337,14 @@ def cmd_package(args) -> int:
         p = folder / FILES[key]
         return p.read_text(encoding="utf-8") if p.exists() else ""
 
-    prompts, meta = {}, {}
-    if read("prompts"):
-        prompts = json.loads(read("prompts"))
-    if read("metadata"):
-        meta = json.loads(read("metadata"))
+    def read_json(key: str) -> dict:
+        try:
+            data = json.loads(read(key)) if read(key) else {}
+        except json.JSONDecodeError:
+            return {}
+        return data if isinstance(data, dict) else {}
+
+    prompts, meta = read_json("prompts"), read_json("metadata")
     if not errors and song.get("status") == "release-ready":
         song["status"] = "packaged"
         (folder / "song.json").write_text(json.dumps(song, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -370,7 +383,9 @@ def cmd_package(args) -> int:
     if prompts:
         body = []
         purposes = prompts.get("variants_purpose", [])
-        for i, s in enumerate(prompts.get("short", [])):
+        shorts = prompts.get("short", [])
+        for i, s in enumerate(shorts if isinstance(shorts, list) else []):
+            s = str(s)
             purpose = f" - {purposes[i]}" if i < len(purposes) else ""
             body += [f"**Short prompt {i + 1}** ({len(s)} chars){purpose}", code_block(s), ""]
         if prompts.get("detailed"):

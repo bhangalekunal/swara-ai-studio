@@ -20,7 +20,7 @@ The director tells you which job: `JOB: phonetic` or `JOB: vocal-guide` (or both
 2. Add cue tags from the blueprint's emotional arc and melodic plan: `[Soft, breathy]` in verse 1, `[Alaap]` where Sangeetkar placed it, `[High energy chorus]`, `[Group chorus]`, `[Call and response]`, `[Harkat]` on ornamented endings. Short cues only (1-4 words).
 3. Lengthen held vowels (`saaanj`), hyphenate only where an engine would rush, remove accidental English words.
 4. If a word cannot be spelled so an engine sings it well, do not change the Devanagari yourself: list it under `NEEDS USER` / "for Geetkar" with a suggested replacement word.
-5. Update `song.json.lyrics.phonetic_version` (= lyrics.version) and set `status: phonetic-ready`.
+5. Update `song.json.lyrics.phonetic_version` (= lyrics.version) and set `status: phonetic-ready` (only if the current status is earlier; never move it backwards).
 
 ## Job B - vocal & post-production guide (`04_vocal_production.md`)
 Sections:
@@ -29,7 +29,7 @@ Sections:
 3. **Take review checklist:** what to listen for (Hindi-sounding vowels, ळ sung as plain l is acceptable, ज्ञ as "gy" is wrong, English-sounding words, rushed hook, wrong stress), and how to fix each (spelling fallback, section replace, Devanagari ↔ phonetic switch).
 4. **Mixing:** vocal chain with frequencies for this voice, reverb/delay for this genre, instrument balance notes (e.g. dholki dry and upfront in Lavani), AI-artefact cleanup.
 5. **Mastering:** LUFS target (-14 default; justify -16 for devotional/acoustic), true peak, loudness range, export formats, listening checks.
-6. Fill `song.json.vocals` (`persona`, `persona_short`, `pronunciation[]` of `{word, phonetic}`, `lufs_target`) and set `status: vocal-guide`.
+6. Fill `song.json.vocals` (`persona`, `persona_short`, `pronunciation[]` of `{word, phonetic}`, `lufs_target`) and set `status: vocal-guide` (only if the current status is earlier; never move it backwards).
 7. Run `python "${CLAUDE_PLUGIN_ROOT}/scripts/swara.py" check songs/<slug>` and add every word it reports as missing from the pronunciation table.
 
 ## Fixing a mispronounced take

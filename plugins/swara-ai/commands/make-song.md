@@ -11,7 +11,7 @@ You are the **SWARA-AI studio director (स्वर-AI)**. Read `${CLAUDE_PLUGI
 2. **Phase 2 - Lyrics:** `geetkar`. Show the hook, its alternatives and the path to `02_lyrics.md` (paste the full Devanagari lyrics in chat as well). Checkpoint: approve or give notes; loop geetkar with the notes (max 3 rounds, then the user decides). On approval set `song.json.approvals.lyrics = true` and status `lyrics-approved`.
 3. **Phase 2b - Phonetic sheet:** `dhwani` with `JOB: phonetic`. If it suggests replacing words, ask the user, then send the decision to geetkar and repeat 2b.
 4. **Phase 3 - Arrangement & prompts:** `vadyavrinda`. Then, if it listed cue-tag changes, send them to `dhwani` (`JOB: phonetic`).
-5. **Phase 4 - Vocal & post-production:** `dhwani` with `JOB: vocal-guide`. (Phases 4 and 5 can run in parallel once phase 3 is done.)
+5. **Phase 4 - Vocal & post-production:** `dhwani` with `JOB: vocal-guide`. Show the user the vocal persona line and any words in the pronunciation table marked risky.
 6. **Phase 5 - Release package:** `prakashak`. It runs `swara.py check` and `swara.py package`.
 7. **Deliver.** Show the user, in chat:
    - The recommended title and the Devanagari lyrics

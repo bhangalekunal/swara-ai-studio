@@ -50,7 +50,9 @@ python plugins/swara-ai/scripts/swara.py check songs/pahila-paaus
 python plugins/swara-ai/scripts/swara.py package songs/pahila-paaus
 python plugins/swara-ai/scripts/swara.py status
 ```
-`check` verifies the minimum song structure (2 verses, 2 choruses, bridge, outro), that the Devanagari and phonetic sheets match section by section, that the phonetic sheet has no Devanagari, that every tricky word (ळ, ज्ञ, क्ष, ण, ऋ, anusvara) is in the pronunciation table, that short prompts are under 200 characters with no artist references, and that the metadata is valid.
+`check` verifies the minimum song structure (2 verses, 2 choruses, bridge, outro), that the Devanagari and phonetic sheets match section by section, that the phonetic sheet has no Devanagari, that every tricky word (ळ, ज्ञ, क्ष, ण, ऋ, anusvara) is in the pronunciation table, that the phonetic sheet avoids spellings that read as English words, that short prompts are under 200 characters, say "Marathi" and avoid artist references, and that the metadata is valid.
+
+Tests: `python -m unittest discover -s tests`
 
 ## Honest limits
 - The studio writes text. It does not log in to Suno/Udio, generate audio, or hear takes. You paste the prompts and lyrics, generate, listen and report back with `fix-take`.

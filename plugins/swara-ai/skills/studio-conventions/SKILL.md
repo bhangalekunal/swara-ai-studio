@@ -21,7 +21,7 @@ The studio writes **text deliverables**: lyrics, musical direction, prompts for 
 ## Paths
 - Workspace = the folder the user runs Claude in. Songs live in `songs/<slug>/`. Optional studio profile: `studio/artist-profile.json` (artist name, preferred voices, labels) and `studio/catalog.md` (one line per finished song).
 - Plugin files: `${CLAUDE_PLUGIN_ROOT}/skills/<name>/SKILL.md`, `${CLAUDE_PLUGIN_ROOT}/scripts/swara.py`, `${CLAUDE_PLUGIN_ROOT}/templates/`. If the variable is not expanded, Glob `**/swara-ai/scripts/swara.py` under `~/.claude/plugins` (or the workspace).
-- Script (Python 3.9+, standard library only): `python "<scripts>/swara.py" <new|check|package|status> ...`
+- Script (Python 3.9+, standard library only): `python "<scripts>/swara.py" <new|check|package|status> ...`. On Windows, if `python` is not found, use `py`. Run it from the workspace folder so it finds `songs/`.
 
 ## Song folder
 ```
@@ -49,13 +49,14 @@ songs/<slug>/
 | `arrangement.*` | vadyavrinda |
 | `vocals.*` | dhwani |
 | `release.*`, `title_marathi`, `title_english` | prakashak (title_* may be set early as working titles by sangeetkar) |
+| `studio/catalog.md` (one line per packaged song) | prakashak |
 | `status` | the agent finishing a phase |
 | `approvals` | director only |
 
 Edit only your keys. Keep JSON valid UTF-8 (write Devanagari as real characters, not `\u` escapes).
 
 ## Status flow (`song.json.status`)
-`planning` -> `blueprint` -> `lyrics-draft` -> `lyrics-approved` -> `phonetic-ready` -> `arranged` -> `vocal-guide` -> `release-ready` -> `packaged`. Set it when your phase is done. Never skip ahead.
+`planning` -> `blueprint` -> `lyrics-draft` -> `lyrics-approved` -> `phonetic-ready` -> `arranged` -> `vocal-guide` -> `release-ready` -> `packaged`. Set it when your phase is done. Never skip ahead, and never move it backwards: on a revision of an earlier phase (for example a phonetic fix after the song is packaged), leave the status as it is and say in your report which later files may need a refresh (usually re-run `swara.py package`).
 
 ## 03_prompts.json schema
 ```json
