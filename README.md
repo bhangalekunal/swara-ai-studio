@@ -22,10 +22,12 @@ A Claude Code plugin marketplace with **`swara-ai`**: a five-agent Marathi music
 
 ## Install
 ```bash
-# local folder
-/plugin marketplace add F:/PractiseProjects/AI-Agents/swara-ai-studio
+/plugin marketplace add bhangalekunal/swara-ai-studio
 /plugin install swara-ai@swara-ai-studio
+# update later
+/plugin marketplace update swara-ai-studio
 ```
+To try local changes, add the cloned folder instead: `/plugin marketplace add <path-to>/swara-ai-studio`.
 Python 3.9+ is needed for `scripts/swara.py` (standard library only, nothing to install).
 
 ## Workspace layout
