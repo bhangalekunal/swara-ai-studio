@@ -1,0 +1,31 @@
+{
+  "slug": "",
+  "idea": "",
+  "title_marathi": "",
+  "title_english": "",
+  "status": "planning",
+  "concept": {
+    "theme": "",
+    "genre": "",
+    "mood": "",
+    "singer": "",
+    "audience": "",
+    "use": "",
+    "jingle": false
+  },
+  "blueprint": {},
+  "lyrics": {
+    "version": 0,
+    "phonetic_version": 0,
+    "form": "",
+    "hook": "",
+    "sections": [],
+    "line_count": 0
+  },
+  "arrangement": {},
+  "vocals": {},
+  "release": {},
+  "approvals": {
+    "lyrics": false
+  }
+}

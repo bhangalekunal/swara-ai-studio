@@ -1,0 +1,15 @@
+{
+  "artist_name": "",
+  "label": "",
+  "copyright_owner": "",
+  "credits": {
+    "lyricist": "",
+    "composer": "",
+    "producer": "",
+    "mixing": "",
+    "mastering": ""
+  },
+  "preferred_voices": [],
+  "preferred_engine": "Suno",
+  "notes": ""
+}

@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.DS_Store
+.venv/
+# song projects are not part of the repo
+songs/
+studio/

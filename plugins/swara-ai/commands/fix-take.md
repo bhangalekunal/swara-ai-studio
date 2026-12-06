@@ -1,0 +1,12 @@
+---
+description: Describe what went wrong in a Suno/Udio take - SWARA-AI fixes pronunciation spellings, prompts or lyric lines
+argument-hint: <slug> <what you heard, e.g. "ज्ञान sung as gyaan, chorus too Bollywood, drums weak">
+---
+The user generated takes for a SWARA-AI song and reports: **$ARGUMENTS**
+
+Read `${CLAUDE_PLUGIN_ROOT}/skills/studio-conventions/SKILL.md`. You cannot hear the audio: work only from the user's description, and ask for details if it is vague (which section, which word, what it sounded like).
+Sort each problem and delegate with the user's words verbatim as USER FEEDBACK:
+- **Mispronounced word / accent** → `dhwani` (alternative spellings, update the phonetic sheet and table). If no spelling can fix it → `geetkar` to replace the word, then `dhwani` again.
+- **Wrong style, energy, instruments, tempo, vocal type** → `vadyavrinda` (new prompt variants, one change each, old prompts kept in history).
+- **Line too long / rushed / awkward to sing** → `geetkar` (change only those lines), then `dhwani` (`JOB: phonetic`).
+Then run `python "${CLAUDE_PLUGIN_ROOT}/scripts/swara.py" package songs/<slug>` to rebuild the package, and show the user exactly what to paste into the engine next (changed lines or the new prompt in code blocks), plus a tip such as using the engine's section replace for a single line.

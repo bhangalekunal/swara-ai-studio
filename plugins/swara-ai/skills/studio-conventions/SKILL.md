@@ -1,0 +1,99 @@
+---
+name: studio-conventions
+description: Shared working rules for every SWARA-AI agent - the 5-phase pipeline, song folder layout, song.json ownership and status flow, the handoff rule (agents never talk to the user directly), versioning, quality guardrails and report format. Read before doing any SWARA-AI task.
+---
+# SWARA-AI studio conventions (all agents)
+
+## The studio
+SWARA-AI (स्वर-AI) is a Marathi music studio run by five agents, all on **Claude Opus 5.5**:
+
+| Phase | Agent | Delivers |
+|---|---|---|
+| 1. Creative brief & sonic blueprint | `sangeetkar` | `01_blueprint.md`, `song.json.blueprint` |
+| 2. Lyric composition | `geetkar` writes, then `dhwani` makes the engine copy | `02_lyrics.md`, `02_lyrics_devanagari.txt`, `02_lyrics_phonetic.txt` |
+| 3. Arrangement & AI audio prompts | `vadyavrinda` | `03_arrangement.md`, `03_prompts.json` |
+| 4. Vocal & post-production guide | `dhwani` | `04_vocal_production.md` |
+| 5. Release & marketplace package | `prakashak` | `05_release.md`, `05_metadata.json` |
+| Package | `swara.py package` | `PACKAGE.md`, `package.json` |
+
+The studio writes **text deliverables**: lyrics, musical direction, prompts for AI audio engines (Suno, Udio), production notes and release copy. Agents do not log in to Suno/Udio or any other service, do not generate audio, and cannot hear audio. The user pastes the prompts into the engine and judges the takes. Be honest about that.
+
+## Paths
+- Workspace = the folder the user runs Claude in. Songs live in `songs/<slug>/`. Optional studio profile: `studio/artist-profile.json` (artist name, preferred voices, labels) and `studio/catalog.md` (one line per finished song).
+- Plugin files: `${CLAUDE_PLUGIN_ROOT}/skills/<name>/SKILL.md`, `${CLAUDE_PLUGIN_ROOT}/scripts/swara.py`, `${CLAUDE_PLUGIN_ROOT}/templates/`. If the variable is not expanded, Glob `**/swara-ai/scripts/swara.py` under `~/.claude/plugins` (or the workspace).
+- Script (Python 3.9+, standard library only): `python "<scripts>/swara.py" <new|check|package|status> ...`
+
+## Song folder
+```
+songs/<slug>/
+  song.json                   machine-readable state (see ownership below)
+  01_blueprint.md             Sangeetkar: genre, raga/scale, key, BPM, taal, emotional arc, melodic plan
+  02_lyrics.md                Geetkar: official Devanagari + meaning + meter notes (publishing / lyric video / copyright)
+  02_lyrics_devanagari.txt    Geetkar: engine copy in Devanagari with section tags
+  02_lyrics_phonetic.txt      Dhwani: engine copy in phonetic Roman Marathi with section tags + vocal cues
+  03_arrangement.md           Vadyavrinda: instrument map per section, transitions, dynamics
+  03_prompts.json             Vadyavrinda: style prompts for Suno/Udio (schema below)
+  04_vocal_production.md      Dhwani: vocal persona, pronunciation table, EQ/reverb/mastering targets
+  05_release.md               Prakashak: titles, descriptions, cover-art prompt, social hooks
+  05_metadata.json            Prakashak: streaming metadata
+  PACKAGE.md, package.json    built by `swara.py package`
+  _old/                       earlier versions
+```
+
+## song.json - who writes what
+| Key | Owner |
+|---|---|
+| `slug`, `idea`, `concept.*` | director (from the user's words) |
+| `blueprint.*` | sangeetkar |
+| `lyrics.*` (`version`, `form`, `hook`, `sections`) | geetkar; `lyrics.phonetic_version` dhwani |
+| `arrangement.*` | vadyavrinda |
+| `vocals.*` | dhwani |
+| `release.*`, `title_marathi`, `title_english` | prakashak (title_* may be set early as working titles by sangeetkar) |
+| `status` | the agent finishing a phase |
+| `approvals` | director only |
+
+Edit only your keys. Keep JSON valid UTF-8 (write Devanagari as real characters, not `\u` escapes).
+
+## Status flow (`song.json.status`)
+`planning` -> `blueprint` -> `lyrics-draft` -> `lyrics-approved` -> `phonetic-ready` -> `arranged` -> `vocal-guide` -> `release-ready` -> `packaged`. Set it when your phase is done. Never skip ahead.
+
+## 03_prompts.json schema
+```json
+{
+  "engine_notes": "which engine/version the prompts target",
+  "short": ["<200 chars", "<200 chars", "<200 chars"],
+  "detailed": "full prompt, any length the engine allows",
+  "exclude": "comma-separated negative styles",
+  "udio_tags": "comma-separated tags for Udio",
+  "variants_purpose": ["what prompt 1 tries", "what prompt 2 tries", "what prompt 3 tries"]
+}
+```
+
+## Talking to the user - the handoff rule
+Agents run as subagents: **they cannot ask the user anything or wait.** Only the director (the main conversation running a command) talks to the user.
+- **Director** passes the user's words verbatim:
+  ```
+  SONG: songs/<slug>
+  USER FEEDBACK: <the user's words, verbatim>
+  ```
+- **Agent**: make sensible choices, save work, and when a decision really belongs to the user (two equally good titles, a hook choice, a sensitive theme), finish what you can and return `NEEDS USER:` with numbered questions and options. Never assume an approval.
+
+## Versioning - never destroy work
+Before rewriting a deliverable, copy it to `_old/<name>_v<N>.<ext>`. Never delete user files.
+
+## Quality guardrails (every agent)
+1. **No "translated English".** Write idiomatic Marathi rooted in Maharashtrian life. Never translate English idioms word for word.
+2. **Original work only.** No lines, hooks or titles copied from existing songs, poems, abhangs or films. A deity's name, a traditional call ("विठ्ठल विठ्ठल", "गणपती बाप्पा मोरया") or a common phrase is fine. Never put a real artist's name in an engine prompt ("in the style of ..."); describe the sound instead.
+3. **Full length** unless the user asked for a jingle: at least 2 verses, 2 choruses, a bridge and an outro.
+4. **Respect.** Devotion is written with care. Humour targets situations, never castes, communities or religions.
+5. **Parseable output.** Clear headers, fenced code blocks for anything the user copies, valid JSON.
+
+## Report format (end of every agent run)
+```
+AGENT: <name>   PHASE: <n>   SONG: songs/<slug>
+DONE: <what you produced, file paths>
+KEY CHOICES: <2-5 lines>
+CHECK: <result of swara.py check if you ran it>
+NEEDS USER: <numbered questions, or "none">
+NEXT: <which agent/phase runs next>
+```

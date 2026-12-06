@@ -1,0 +1,16 @@
+{
+  "name": "swara-ai",
+  "version": "0.1.0",
+  "description": "SWARA-AI Marathi music studio: five Claude Opus 5.5 agents write, compose, arrange, voice-direct and package original Marathi songs, with Suno/Udio prompts, pronunciation fixes, mix targets, metadata and cover-art prompts.",
+  "author": {
+    "name": "Kunal Bhangale"
+  },
+  "keywords": [
+    "music",
+    "marathi",
+    "songwriting",
+    "suno",
+    "udio"
+  ],
+  "license": "MIT"
+}

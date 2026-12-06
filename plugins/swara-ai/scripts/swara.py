@@ -1,0 +1,447 @@
+#!/usr/bin/env python3
+"""SWARA-AI studio helper (standard library only).
+
+Usage (run from the workspace folder):
+  python swara.py new <slug> [--idea "concept"]   create songs/<slug>/ with song.json
+  python swara.py check songs/<slug>              validate lyrics, prompts, pronunciation table, metadata
+  python swara.py package songs/<slug> [--force]  build PACKAGE.md and package.json
+  python swara.py status                          list songs with phase and next step
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import re
+import sys
+from pathlib import Path
+
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8")
+    except Exception:
+        pass
+
+PLUGIN_ROOT = Path(__file__).resolve().parent.parent
+TEMPLATE = PLUGIN_ROOT / "templates" / "song.example.json"
+SHORT_PROMPT_LIMIT = 200
+
+FILES = {
+    "blueprint": "01_blueprint.md",
+    "lyrics_md": "02_lyrics.md",
+    "lyrics_dev": "02_lyrics_devanagari.txt",
+    "lyrics_ph": "02_lyrics_phonetic.txt",
+    "arrangement": "03_arrangement.md",
+    "prompts": "03_prompts.json",
+    "vocal": "04_vocal_production.md",
+    "release": "05_release.md",
+    "metadata": "05_metadata.json",
+}
+
+NEXT_STEP = {
+    "planning": "blueprint (sangeetkar)",
+    "blueprint": "write-lyrics (geetkar)",
+    "lyrics-draft": "approve lyrics (write-lyrics)",
+    "lyrics-approved": "phonetic sheet (dhwani)",
+    "phonetic-ready": "arrange (vadyavrinda)",
+    "arranged": "vocal-guide (dhwani)",
+    "vocal-guide": "release-pack (prakashak)",
+    "release-ready": "package",
+    "packaged": "generate takes in your engine; fix-take if needed",
+}
+
+DEVANAGARI = re.compile(r"[ऀ-ॿ]")
+DEV_WORD = re.compile(r"[ऀ-ॣ॰-ॿ]+")
+VIRAMA = "्"
+ANUSVARA_BEFORE_CONSONANT = re.compile("ं[क-ह]")
+
+# order matters: longer names first
+SECTION_TYPES = [
+    ("pre-chorus", "pre-chorus"), ("pre chorus", "pre-chorus"), ("prechorus", "pre-chorus"),
+    ("post-chorus", "post-chorus"), ("post chorus", "post-chorus"),
+    ("final chorus", "chorus"), ("chorus", "chorus"), ("mukhda", "chorus"), ("hook", "chorus"),
+    ("verse", "verse"), ("antara", "verse"),
+    ("intro", "intro"), ("bridge", "bridge"), ("outro", "outro"),
+    ("interlude", "interlude"), ("instrumental", "instrumental"), ("break", "break"),
+    ("drop", "drop"), ("end", "end"),
+]
+
+
+def section_type(tag: str) -> str | None:
+    """Return the canonical section type of a bracket tag, or None for a cue tag."""
+    name = tag.strip()[1:-1].strip().lower()
+    for prefix, kind in SECTION_TYPES:
+        if name.startswith(prefix):
+            rest = name[len(prefix):]
+            if not rest or not rest[0].isalpha():
+                return kind
+    return None
+
+
+def parse_lyrics(text: str) -> list[dict]:
+    """Split an engine lyric file into sections: [{tag, type, cues, lines}]."""
+    sections: list[dict] = []
+    current = None
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        if line.startswith("[") and line.endswith("]"):
+            kind = section_type(line)
+            if kind:
+                current = {"tag": line, "type": kind, "cues": [], "lines": []}
+                sections.append(current)
+                continue
+            if current is None:
+                current = {"tag": "(untagged)", "type": None, "cues": [], "lines": []}
+                sections.append(current)
+            current["cues"].append(line)
+            continue
+        if current is None:
+            current = {"tag": "(untagged)", "type": None, "cues": [], "lines": []}
+            sections.append(current)
+        current["lines"].append(line)
+    return sections
+
+
+def tricky_words(text: str) -> list[str]:
+    """Devanagari words with ळ, ज्ञ, क्ष, ण, ऋ/ृ or anusvara before a consonant."""
+    found: list[str] = []
+    for word in DEV_WORD.findall(text):
+        if (
+            "ळ" in word  # ळ
+            or "ज" + VIRAMA + "ञ" in word  # ज्ञ
+            or "क" + VIRAMA + "ष" in word  # क्ष
+            or "ण" in word  # ण
+            or "ऋ" in word or "ृ" in word  # ऋ / ृ
+            or ANUSVARA_BEFORE_CONSONANT.search(word)
+        ):
+            if word not in found:
+                found.append(word)
+    return found
+
+
+def load_json(path: Path, problems: list[str], label: str):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        problems.append(f"{label}: invalid JSON ({exc})")
+    except OSError as exc:
+        problems.append(f"{label}: cannot read ({exc})")
+    return None
+
+
+def song_dir(arg: str) -> Path:
+    p = Path(arg)
+    if not p.exists() and (Path("songs") / arg).exists():
+        p = Path("songs") / arg
+    return p
+
+
+def check_song(folder: Path) -> tuple[list[str], list[str], list[str], dict]:
+    errors: list[str] = []
+    warnings: list[str] = []
+    info: list[str] = []
+
+    song_path = folder / "song.json"
+    if not song_path.exists():
+        return [f"{song_path} not found"], [], [], {}
+    song = load_json(song_path, errors, "song.json") or {}
+    jingle = bool(song.get("concept", {}).get("jingle"))
+
+    def present(key: str) -> Path | None:
+        p = folder / FILES[key]
+        return p if p.exists() else None
+
+    # --- lyrics ---
+    dev_sections = ph_sections = None
+    dev_text = ""
+    if (p := present("lyrics_dev")):
+        dev_text = p.read_text(encoding="utf-8")
+        dev_sections = parse_lyrics(dev_text)
+        counts: dict[str, int] = {}
+        for s in dev_sections:
+            if s["type"]:
+                counts[s["type"]] = counts.get(s["type"], 0) + 1
+        if any(s["tag"] == "(untagged)" for s in dev_sections):
+            errors.append(f"{FILES['lyrics_dev']}: lyric lines before the first section tag")
+        if not jingle:
+            for kind, need in (("verse", 2), ("chorus", 2), ("bridge", 1), ("outro", 1)):
+                if counts.get(kind, 0) < need:
+                    errors.append(f"{FILES['lyrics_dev']}: needs at least {need} {kind} section(s), found {counts.get(kind, 0)}")
+        if not dev_sections or dev_sections[-1]["type"] != "end":
+            warnings.append(f"{FILES['lyrics_dev']}: last tag should be [End]")
+        for s in dev_sections:
+            for line in s["lines"]:
+                if not DEVANAGARI.search(line) and not re.fullmatch(r"[\(\)\s,.!?'\-~…]*", line):
+                    warnings.append(f"{FILES['lyrics_dev']}: line without Devanagari in {s['tag']}: {line[:50]}")
+        choruses = [tuple(s["lines"]) for s in dev_sections if s["type"] == "chorus" and "final" not in s["tag"].lower()]
+        if len(set(choruses)) > 1:
+            warnings.append(f"{FILES['lyrics_dev']}: chorus text differs between repeats (fine only if intended)")
+        info.append("lyrics: " + ", ".join(f"{k} x{v}" for k, v in counts.items()) + f"; {sum(len(s['lines']) for s in dev_sections)} lines")
+
+    if (p := present("lyrics_ph")):
+        ph_text = p.read_text(encoding="utf-8")
+        ph_sections = parse_lyrics(ph_text)
+        if DEVANAGARI.search(ph_text):
+            errors.append(f"{FILES['lyrics_ph']}: contains Devanagari characters (phonetic sheet must be Roman only)")
+        if re.search(r"[āīūṇḷṭḍṣśṛṃ]", ph_text):
+            warnings.append(f"{FILES['lyrics_ph']}: diacritics found; engines ignore them, use plain letters")
+        if dev_sections is not None:
+            dev_seq = [s["type"] for s in dev_sections if s["type"]]
+            ph_seq = [s["type"] for s in ph_sections if s["type"]]
+            if dev_seq != ph_seq:
+                errors.append(f"section order differs between {FILES['lyrics_dev']} {dev_seq} and {FILES['lyrics_ph']} {ph_seq}")
+            else:
+                d_typed = [s for s in dev_sections if s["type"]]
+                p_typed = [s for s in ph_sections if s["type"]]
+                for d, ph in zip(d_typed, p_typed):
+                    if len(d["lines"]) != len(ph["lines"]):
+                        warnings.append(f"line count differs in {d['tag']}: devanagari {len(d['lines'])} vs phonetic {len(ph['lines'])}")
+        long_cues = [c for s in ph_sections for c in s["cues"] if len(c.split()) > 5]
+        for c in long_cues:
+            warnings.append(f"{FILES['lyrics_ph']}: long cue tag may get sung: {c}")
+    elif dev_sections is not None and song.get("status") in ("phonetic-ready", "arranged", "vocal-guide", "release-ready", "packaged"):
+        errors.append(f"{FILES['lyrics_ph']} missing but status is {song.get('status')}")
+
+    # --- pronunciation table ---
+    if dev_text and (p := present("vocal")):
+        vocal_text = p.read_text(encoding="utf-8")
+        missing = [w for w in tricky_words(dev_text) if w not in vocal_text]
+        if missing:
+            warnings.append(f"{FILES['vocal']}: tricky words missing from the pronunciation table: " + ", ".join(missing))
+        if "LUFS" not in vocal_text:
+            warnings.append(f"{FILES['vocal']}: no LUFS target found")
+    elif dev_text:
+        tw = tricky_words(dev_text)
+        if tw:
+            info.append("tricky words for Dhwani: " + ", ".join(tw))
+
+    # --- prompts ---
+    if (p := present("prompts")):
+        prompts = load_json(p, errors, FILES["prompts"])
+        if isinstance(prompts, dict):
+            short = prompts.get("short")
+            if not isinstance(short, list) or len(short) < 3:
+                errors.append(f"{FILES['prompts']}: 'short' must be a list of 3 prompts")
+                short = short if isinstance(short, list) else []
+            for i, s in enumerate(short):
+                if not isinstance(s, str) or not s.strip():
+                    errors.append(f"{FILES['prompts']}: short[{i}] is empty")
+                    continue
+                n = len(s)
+                if n > SHORT_PROMPT_LIMIT:
+                    errors.append(f"{FILES['prompts']}: short[{i}] is {n} chars (limit {SHORT_PROMPT_LIMIT})")
+                else:
+                    info.append(f"short[{i}]: {n} chars")
+                if DEVANAGARI.search(s):
+                    warnings.append(f"{FILES['prompts']}: short[{i}] contains Devanagari; style fields work best in English")
+            if not str(prompts.get("detailed", "")).strip():
+                warnings.append(f"{FILES['prompts']}: 'detailed' prompt is empty")
+            if not str(prompts.get("exclude", "")).strip():
+                warnings.append(f"{FILES['prompts']}: 'exclude' styles are empty")
+            all_prompt_text = " ".join(str(x) for x in short) + " " + str(prompts.get("detailed", ""))
+            if re.search(r"\b(style of|sounds like|in the manner of)\b", all_prompt_text, re.I):
+                warnings.append(f"{FILES['prompts']}: avoid 'style of / sounds like' - never reference real artists")
+        elif prompts is not None:
+            errors.append(f"{FILES['prompts']}: must be a JSON object")
+
+    # --- metadata ---
+    if (p := present("metadata")):
+        meta = load_json(p, errors, FILES["metadata"])
+        if isinstance(meta, dict):
+            if str(meta.get("language", "")).lower() != "marathi":
+                warnings.append(f"{FILES['metadata']}: language should be 'Marathi'")
+            for key in ("title", "title_marathi", "primary_genre", "ai_disclosure"):
+                if not str(meta.get(key, "")).strip():
+                    warnings.append(f"{FILES['metadata']}: '{key}' is empty")
+            isrc = str(meta.get("isrc", ""))
+            if re.fullmatch(r"[A-Z]{2}-?[A-Z0-9]{3}-?\d{2}-?\d{5}", isrc):
+                warnings.append(f"{FILES['metadata']}: ISRC looks like a real code; only use one your distributor assigned")
+
+    for key in FILES:
+        if not (folder / FILES[key]).exists():
+            info.append(f"pending: {FILES[key]}")
+    return errors, warnings, info, song
+
+
+def cmd_new(args) -> int:
+    slug = args.slug.strip().lower()
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]{1,60}", slug):
+        print("Slug must be lowercase ASCII letters, digits and hyphens (e.g. pahila-paaus).")
+        return 2
+    folder = Path("songs") / slug
+    if folder.exists():
+        print(f"{folder} already exists; nothing changed.")
+        return 1
+    (folder / "_old").mkdir(parents=True)
+    song = json.loads(TEMPLATE.read_text(encoding="utf-8"))
+    song["slug"] = slug
+    song["idea"] = args.idea or ""
+    song["created"] = dt.date.today().isoformat()
+    (folder / "song.json").write_text(json.dumps(song, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"Created {folder}/song.json")
+    return 0
+
+
+def cmd_check(args) -> int:
+    folder = song_dir(args.song)
+    errors, warnings, info, song = check_song(folder)
+    print(f"SWARA-AI check: {folder}  (status: {song.get('status', '?')})")
+    for e in errors:
+        print(f"  ERROR   {e}")
+    for w in warnings:
+        print(f"  WARN    {w}")
+    for i in info:
+        print(f"  info    {i}")
+    print(f"Result: {len(errors)} error(s), {len(warnings)} warning(s)")
+    return 1 if errors else 0
+
+
+def demote(md: str, levels: int = 2) -> str:
+    out, fence = [], False
+    for line in md.splitlines():
+        if line.lstrip().startswith("```"):
+            fence = not fence
+        if not fence and re.match(r"#{1,6}\s", line):
+            line = "#" * levels + line
+        out.append(line)
+    return "\n".join(out)
+
+
+def code_block(text: str, lang: str = "text") -> str:
+    fence = "````" if "```" in text else "```"
+    return f"{fence}{lang}\n{text.rstrip()}\n{fence}"
+
+
+def cmd_package(args) -> int:
+    folder = song_dir(args.song)
+    errors, warnings, _info, song = check_song(folder)
+    if errors and not args.force:
+        print("Package not built; fix these errors first (or use --force):")
+        for e in errors:
+            print(f"  ERROR   {e}")
+        return 1
+
+    def read(key: str) -> str:
+        p = folder / FILES[key]
+        return p.read_text(encoding="utf-8") if p.exists() else ""
+
+    prompts, meta = {}, {}
+    if read("prompts"):
+        prompts = json.loads(read("prompts"))
+    if read("metadata"):
+        meta = json.loads(read("metadata"))
+    if not errors and song.get("status") == "release-ready":
+        song["status"] = "packaged"
+        (folder / "song.json").write_text(json.dumps(song, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    bp = song.get("blueprint", {}) or {}
+    title_m = song.get("title_marathi") or meta.get("title_marathi") or song.get("slug", "")
+    title_e = song.get("title_english") or meta.get("title") or ""
+    today = dt.date.today().isoformat()
+
+    parts = [
+        f"# {title_m}" + (f" ({title_e})" if title_e else ""),
+        "*SWARA-AI Song Production Package*",
+        "",
+        "| Field | Value |",
+        "|---|---|",
+    ]
+    for label, key in (("Form", "form"), ("Genre", "genre"), ("Raga / scale", "raga"), ("Key", "key"),
+                       ("BPM", "bpm"), ("Time signature", "time_signature"), ("Taal / groove", "taal"),
+                       ("Duration target", "duration_target")):
+        if bp.get(key) not in (None, ""):
+            parts.append(f"| {label} | {bp[key]} |")
+    parts += [f"| Status | {song.get('status', '')} |", f"| Packaged | {today} |", ""]
+    if warnings:
+        parts += ["> Open warnings: " + "; ".join(warnings), ""]
+
+    def section(title: str, body: str):
+        if body.strip():
+            parts.extend([f"## {title}", "", body.strip(), ""])
+
+    section("Phase 1 - Sonic Blueprint (Sangeetkar)", demote(read("blueprint")))
+    section("Phase 2 - Lyrics, official Devanagari (Geetkar)", demote(read("lyrics_md")))
+    if read("lyrics_dev"):
+        section("Engine lyrics - Devanagari (paste into the lyrics box, try first)", code_block(read("lyrics_dev")))
+    if read("lyrics_ph"):
+        section("Engine lyrics - phonetic Roman Marathi (Dhwani)", code_block(read("lyrics_ph")))
+    section("Phase 3 - Arrangement (Vadyavrinda)", demote(read("arrangement")))
+    if prompts:
+        body = []
+        purposes = prompts.get("variants_purpose", [])
+        for i, s in enumerate(prompts.get("short", [])):
+            purpose = f" - {purposes[i]}" if i < len(purposes) else ""
+            body += [f"**Short prompt {i + 1}** ({len(s)} chars){purpose}", code_block(s), ""]
+        if prompts.get("detailed"):
+            body += ["**Detailed prompt**", code_block(prompts["detailed"]), ""]
+        if prompts.get("exclude"):
+            body += ["**Exclude styles**", code_block(prompts["exclude"]), ""]
+        if prompts.get("udio_tags"):
+            body += ["**Udio tags**", code_block(prompts["udio_tags"]), ""]
+        if prompts.get("engine_notes"):
+            body += [f"*Engine notes:* {prompts['engine_notes']}"]
+        section("AI audio prompts (Suno / Udio)", "\n".join(body))
+    section("Phase 4 - Vocal & Post-Production (Dhwani)", demote(read("vocal")))
+    section("Phase 5 - Release & Marketplace (Prakashak)", demote(read("release")))
+    if meta:
+        section("Streaming metadata", code_block(json.dumps(meta, ensure_ascii=False, indent=2), "json"))
+
+    (folder / "PACKAGE.md").write_text("\n".join(parts).rstrip() + "\n", encoding="utf-8")
+    package = {
+        "generator": "SWARA-AI",
+        "packaged": today,
+        "song": song,
+        "lyrics": {"devanagari": read("lyrics_dev"), "phonetic": read("lyrics_ph")},
+        "prompts": prompts,
+        "metadata": meta,
+        "documents": {key: read(key) for key in ("blueprint", "lyrics_md", "arrangement", "vocal", "release")},
+        "warnings": warnings,
+    }
+    (folder / "package.json").write_text(json.dumps(package, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"Built {folder / 'PACKAGE.md'} and {folder / 'package.json'} ({len(warnings)} warning(s))")
+    return 0
+
+
+def cmd_status(_args) -> int:
+    root = Path("songs")
+    songs = sorted(root.glob("*/song.json")) if root.exists() else []
+    if not songs:
+        print("No songs yet. Start one with /swara-ai:make-song <concept>.")
+        return 0
+    rows = [("slug", "title", "status", "err", "warn", "next")]
+    for sj in songs:
+        errors, warnings, _i, song = check_song(sj.parent)
+        title = song.get("title_marathi") or song.get("title_english") or ""
+        status = song.get("status", "?")
+        rows.append((sj.parent.name, title, status, str(len(errors)), str(len(warnings)), NEXT_STEP.get(status, "?")))
+    widths = [max(len(r[i]) for r in rows) for i in range(len(rows[0]))]
+    for n, r in enumerate(rows):
+        print("  ".join(c.ljust(widths[i]) for i, c in enumerate(r)))
+        if n == 0:
+            print("  ".join("-" * w for w in widths))
+    return 0
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="SWARA-AI studio helper")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("new")
+    p.add_argument("slug")
+    p.add_argument("--idea", default="")
+    p.set_defaults(func=cmd_new)
+    p = sub.add_parser("check")
+    p.add_argument("song")
+    p.set_defaults(func=cmd_check)
+    p = sub.add_parser("package")
+    p.add_argument("song")
+    p.add_argument("--force", action="store_true")
+    p.set_defaults(func=cmd_package)
+    p = sub.add_parser("status")
+    p.set_defaults(func=cmd_status)
+    args = ap.parse_args()
+    return args.func(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
